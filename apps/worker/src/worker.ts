@@ -7,14 +7,17 @@ import { logger } from "../../api/src/lib/logger";
 import {
   PROCESSING_QUEUE_NAME,
   executeAudioTranscriptionJob,
+  executeSummaryGenerationJob,
   executeTranscriptTranslationJob,
   type AudioTranscriptionJobPayload,
+  type SummaryGenerationJobPayload,
   type TranscriptTranslationJobPayload
 } from "../../api/src/services/processing.service";
 import {
   cleanupAbandonedAudioUploads,
   createTempAudioStorage
 } from "../../api/src/services/storage.service";
+import { createStudyMaterialAiProvider } from "../../api/src/services/studyMaterial.service";
 import { createSpeechToTextProvider } from "../../api/src/services/transcription.service";
 import { createLanguageModelProvider } from "../../api/src/services/translation.service";
 
@@ -36,9 +39,12 @@ async function startWorker(): Promise<void> {
   const storage = createTempAudioStorage(env);
   const sttProvider = createSpeechToTextProvider(env);
   const languageProvider = createLanguageModelProvider(env);
+  const studyProvider = createStudyMaterialAiProvider(env);
   const connection = new IORedis(env.REDIS_URL, { maxRetriesPerRequest: null });
 
-  const worker = new Worker<AudioTranscriptionJobPayload | TranscriptTranslationJobPayload>(
+  const worker = new Worker<
+    AudioTranscriptionJobPayload | TranscriptTranslationJobPayload | SummaryGenerationJobPayload
+  >(
     PROCESSING_QUEUE_NAME,
     async (job) => {
       logger.info("Processing BullMQ job", {
@@ -56,6 +62,10 @@ async function startWorker(): Promise<void> {
       } else if (job.name === "transcript_translation") {
         await executeTranscriptTranslationJob(job.data as TranscriptTranslationJobPayload, {
           languageProvider
+        });
+      } else if (job.name === "summary_generation") {
+        await executeSummaryGenerationJob(job.data as SummaryGenerationJobPayload, {
+          studyProvider
         });
       }
     },

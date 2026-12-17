@@ -1,5 +1,7 @@
+export * from "./notes.model";
 export * from "./processingJob.model";
 export * from "./subscription.model";
+export * from "./summary.model";
 export * from "./transcript.model";
 export * from "./transcriptChunk.model";
 export * from "./transcriptSource.model";

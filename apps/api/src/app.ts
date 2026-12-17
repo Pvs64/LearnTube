@@ -10,10 +10,12 @@ import {
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
 import { createHealthRouter } from "./routes/health.routes";
+import { createNotesRouter, type NotesRouterDeps } from "./routes/notes.routes";
 import {
   createProcessingRouter,
   type ProcessingRouterDeps
 } from "./routes/processing.routes";
+import { createSummariesRouter, type SummariesRouterDeps } from "./routes/summaries.routes";
 import {
   createTranscriptsRouter,
   type TranscriptsRouterDeps
@@ -27,6 +29,7 @@ import { createVideosRouter, type VideosRouterDeps } from "./routes/videos.route
 import { createLicensedTranscriptProvider } from "./services/licensedTranscript.service";
 import { createJobQueueDispatcher } from "./services/processing.service";
 import { createTempAudioStorage } from "./services/storage.service";
+import { createStudyMaterialAiProvider } from "./services/studyMaterial.service";
 import { createSpeechToTextProvider } from "./services/transcription.service";
 import { createLanguageModelProvider } from "./services/translation.service";
 import type { syncAuthenticatedUser } from "./services/user.service";
@@ -39,6 +42,8 @@ export interface CreateAppOptions {
   videosRouterDeps?: VideosRouterDeps;
   transcriptsRouterDeps?: Partial<TranscriptsRouterDeps>;
   translationRouterDeps?: Partial<TranslationRouterDeps>;
+  summariesRouterDeps?: Partial<SummariesRouterDeps>;
+  notesRouterDeps?: Partial<NotesRouterDeps>;
   processingRouterDeps?: Partial<ProcessingRouterDeps>;
 }
 
@@ -78,15 +83,21 @@ export function createApp(options: CreateAppOptions): Express {
   const sttProvider = createSpeechToTextProvider(options.env);
   const languageProvider =
     options.translationRouterDeps?.languageProvider ?? createLanguageModelProvider(options.env);
+  const studyProvider =
+    options.summariesRouterDeps?.studyProvider ??
+    options.notesRouterDeps?.studyProvider ??
+    createStudyMaterialAiProvider(options.env);
   const dispatcher =
     options.transcriptsRouterDeps?.dispatcher ??
     options.translationRouterDeps?.dispatcher ??
+    options.summariesRouterDeps?.dispatcher ??
     options.processingRouterDeps?.dispatcher ??
     createJobQueueDispatcher({
       env: options.env,
       storage,
       sttProvider,
-      languageProvider
+      languageProvider,
+      studyProvider
     });
 
   app.use("/api/health", createHealthRouter());
@@ -110,6 +121,23 @@ export function createApp(options: CreateAppOptions): Express {
       languageProvider,
       dispatcher,
       ...options.translationRouterDeps
+    })
+  );
+  app.use(
+    "/api/summaries",
+    requireAuth,
+    createSummariesRouter({
+      studyProvider,
+      dispatcher,
+      ...options.summariesRouterDeps
+    })
+  );
+  app.use(
+    "/api/notes",
+    requireAuth,
+    createNotesRouter({
+      studyProvider,
+      ...options.notesRouterDeps
     })
   );
   app.use(

@@ -2,14 +2,20 @@ import type {
   ApiErrorResponse,
   ApiSuccessResponse,
   FetchLicensedTranscriptInput,
+  GenerateNotesInput,
+  GenerateSummaryInput,
+  NotesDto,
   OutputLanguage,
   ProcessingJobDto,
+  SummaryDepth,
+  SummaryDto,
   TranscriptDto,
   TranscriptSearchMatch,
   TranslateSelectionInput,
   TranslateSelectionResultDto,
   TranslateTranscriptInput,
   TranslationDto,
+  UpdateNotesInput,
   UpdatePreferencesInput,
   UploadTextTranscriptInput,
   UpsertVideoInput,
@@ -197,5 +203,59 @@ export class LearnTubeApiClient {
       method: "POST",
       body: JSON.stringify(input)
     });
+  }
+
+  generateSummary(input: GenerateSummaryInput): Promise<SummaryDto> {
+    return this.request("/api/summaries/generate", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  generateSummaryAsync(input: GenerateSummaryInput): Promise<{ job: ProcessingJobDto }> {
+    return this.request("/api/summaries/generate-async", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  getSummary(videoId: string, depth: SummaryDepth, lang: OutputLanguage): Promise<SummaryDto> {
+    return this.request(
+      `/api/summaries/${encodeURIComponent(videoId)}?depth=${encodeURIComponent(depth)}&lang=${encodeURIComponent(lang)}`
+    );
+  }
+
+  toggleSummarySaved(id: string, isSaved: boolean): Promise<SummaryDto> {
+    return this.request(`/api/summaries/${encodeURIComponent(id)}/save`, {
+      method: "PATCH",
+      body: JSON.stringify({ isSaved })
+    });
+  }
+
+  generateNotes(input: GenerateNotesInput): Promise<NotesDto> {
+    return this.request("/api/notes/generate", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  getNotes(videoId: string, lang: OutputLanguage): Promise<NotesDto> {
+    return this.request(
+      `/api/notes/${encodeURIComponent(videoId)}?lang=${encodeURIComponent(lang)}`
+    );
+  }
+
+  updateNotes(
+    videoId: string,
+    lang: OutputLanguage,
+    input: UpdateNotesInput
+  ): Promise<NotesDto> {
+    return this.request(
+      `/api/notes/${encodeURIComponent(videoId)}?lang=${encodeURIComponent(lang)}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(input)
+      }
+    );
   }
 }

@@ -9,7 +9,9 @@ import { ExtensionAuthProvider, useAuthSession } from "./context/AuthContext";
 import { useActiveVideoSync } from "./hooks/useActiveVideoSync";
 import { useExtensionStore } from "./store/useExtensionStore";
 import { FeatureTabView } from "./tabs/FeatureTabView";
+import { NotesTab } from "./tabs/NotesTab";
 import { OverviewTab } from "./tabs/OverviewTab";
+import { SummaryTab } from "./tabs/SummaryTab";
 import { TranscriptTab } from "./tabs/TranscriptTab";
 
 function SidePanelShell(): React.JSX.Element {
@@ -90,6 +92,10 @@ function SidePanelShell(): React.JSX.Element {
               />
             ) : activeTab === "transcript" ? (
               <TranscriptTab video={activeVideo} />
+            ) : activeTab === "summary" ? (
+              <SummaryTab video={activeVideo} />
+            ) : activeTab === "notes" ? (
+              <NotesTab video={activeVideo} />
             ) : (
               <FeatureTabView
                 tabId={activeTab}
