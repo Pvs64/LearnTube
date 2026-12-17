@@ -4,6 +4,7 @@ import type {
   ProcessingJobDto,
   ProcessingStatus,
   TranscriptDto,
+  TranslationDto,
   YouTubeVideoMetadata
 } from "@learntube/shared";
 import { create } from "zustand";
@@ -17,6 +18,7 @@ export interface ExtensionState {
   statusMessage: string;
   settingsOpen: boolean;
   transcriptsByVideoId: Record<string, TranscriptDto>;
+  translationsByKey: Record<string, TranslationDto>;
   activeJob: ProcessingJobDto | null;
   setActiveVideo: (video: YouTubeVideoMetadata | null) => void;
   setActiveTab: (tab: ExtensionTabId) => void;
@@ -24,6 +26,11 @@ export interface ExtensionState {
   setProcessingStatus: (status: ProcessingStatus, message?: string) => void;
   setSettingsOpen: (open: boolean) => void;
   setTranscriptForVideo: (videoId: string, transcript: TranscriptDto | null) => void;
+  setTranslation: (
+    videoId: string,
+    language: OutputLanguage,
+    translation: TranslationDto | null
+  ) => void;
   setActiveJob: (job: ProcessingJobDto | null) => void;
   hydratePreferences: () => Promise<void>;
 }
@@ -40,6 +47,7 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
   statusMessage: "Open any YouTube video to get started",
   settingsOpen: false,
   transcriptsByVideoId: {},
+  translationsByKey: {},
   activeJob: null,
 
   setActiveVideo: (video) =>
@@ -81,6 +89,18 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
         delete next[videoId];
       }
       return { transcriptsByVideoId: next };
+    }),
+
+  setTranslation: (videoId, language, translation) =>
+    set((state) => {
+      const key = `${videoId}:${language}`;
+      const next = { ...state.translationsByKey };
+      if (translation) {
+        next[key] = translation;
+      } else {
+        delete next[key];
+      }
+      return { translationsByKey: next };
     }),
 
   setActiveJob: (activeJob) => set({ activeJob }),
