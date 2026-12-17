@@ -4,6 +4,7 @@ export interface ProcessingJobDocument extends Document {
   jobId: string;
   userId: Types.ObjectId;
   videoRef?: Types.ObjectId;
+  videoId?: string;
   type:
     | "audio_transcription"
     | "transcript_translation"
@@ -14,6 +15,8 @@ export interface ProcessingJobDocument extends Document {
     | "export_generation";
   status: "queued" | "processing" | "completed" | "failed";
   attempts: number;
+  progressPercent: number;
+  payload?: Record<string, unknown>;
   error?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -24,6 +27,7 @@ const processingJobSchema = new Schema<ProcessingJobDocument>(
     jobId: { type: String, required: true, unique: true, index: true },
     userId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
     videoRef: { type: Schema.Types.ObjectId, ref: "Video", index: true },
+    videoId: { type: String, index: true },
     type: {
       type: String,
       enum: [
@@ -44,6 +48,8 @@ const processingJobSchema = new Schema<ProcessingJobDocument>(
       index: true
     },
     attempts: { type: Number, default: 0, min: 0 },
+    progressPercent: { type: Number, default: 0, min: 0, max: 100 },
+    payload: { type: Schema.Types.Mixed },
     error: { type: String }
   },
   { timestamps: true, collection: "processingJobs" }

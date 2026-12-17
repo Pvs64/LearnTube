@@ -10,7 +10,19 @@ const envSchema = z.object({
   CLERK_SECRET_KEY: z.string().min(1, "CLERK_SECRET_KEY is required"),
   CLERK_PUBLISHABLE_KEY: z.string().optional(),
   CLERK_JWT_KEY: z.string().optional(),
-  CORS_ORIGINS: z.string().default("http://localhost:5173")
+  CORS_ORIGINS: z.string().default("http://localhost:5173"),
+
+  // Phase 3: Queue, AI Transcription, Licensed Provider, and S3-compatible Temp Storage
+  REDIS_URL: z.string().optional(),
+  OPENAI_API_KEY: z.string().optional(),
+  LICENSED_TRANSCRIPT_PROVIDER_URL: z.string().optional(),
+  LICENSED_TRANSCRIPT_PROVIDER_API_KEY: z.string().optional(),
+  S3_BUCKET: z.string().optional(),
+  S3_REGION: z.string().default("auto"),
+  S3_ENDPOINT: z.string().optional(),
+  S3_ACCESS_KEY_ID: z.string().optional(),
+  S3_SECRET_ACCESS_KEY: z.string().optional(),
+  AUDIO_RETENTION_HOURS: z.coerce.number().int().positive().default(24)
 });
 
 export type ApiEnv = z.infer<typeof envSchema> & {

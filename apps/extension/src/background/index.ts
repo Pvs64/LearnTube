@@ -175,5 +175,22 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
     return true;
   }
 
+  if (message?.type === "SEEK_VIDEO") {
+    void (async () => {
+      const [activeTab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      if (activeTab?.id !== undefined) {
+        try {
+          await chrome.tabs.sendMessage(activeTab.id, message);
+          sendResponse({ ok: true });
+          return;
+        } catch {
+          // Content script unavailable on non-YouTube tab.
+        }
+      }
+      sendResponse({ ok: false });
+    })();
+    return true;
+  }
+
   return false;
 });

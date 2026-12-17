@@ -1,7 +1,12 @@
 import type {
   ApiErrorResponse,
   ApiSuccessResponse,
+  FetchLicensedTranscriptInput,
+  ProcessingJobDto,
+  TranscriptDto,
+  TranscriptSearchMatch,
   UpdatePreferencesInput,
+  UploadTextTranscriptInput,
   UpsertVideoInput,
   UserProfileDto,
   VideoDto
@@ -42,7 +47,7 @@ export class LearnTubeApiClient {
   private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     const token = await this.getToken();
     const headers = new Headers(init.headers);
-    if (!headers.has("Content-Type") && init.body) {
+    if (!headers.has("Content-Type") && init.body && !(init.body instanceof FormData)) {
       headers.set("Content-Type", "application/json");
     }
     if (token) {
@@ -105,6 +110,60 @@ export class LearnTubeApiClient {
   deleteVideo(id: string): Promise<{ deleted: true; id: string }> {
     return this.request(`/api/videos/${encodeURIComponent(id)}`, {
       method: "DELETE"
+    });
+  }
+
+  uploadTextTranscript(input: UploadTextTranscriptInput): Promise<TranscriptDto> {
+    return this.request("/api/transcripts/upload-text", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  uploadAudioTranscript(input: {
+    file: File | Blob;
+    fileName: string;
+    videoId: string;
+    title?: string;
+    language?: string;
+    authorized: boolean;
+  }): Promise<{ job: ProcessingJobDto }> {
+    const formData = new FormData();
+    formData.append("audio", input.file, input.fileName);
+    formData.append("videoId", input.videoId);
+    formData.append("authorized", String(input.authorized));
+    if (input.title) formData.append("title", input.title);
+    if (input.language) formData.append("language", input.language);
+
+    return this.request("/api/transcripts/upload-audio", {
+      method: "POST",
+      body: formData
+    });
+  }
+
+  fetchLicensedTranscript(input: FetchLicensedTranscriptInput): Promise<TranscriptDto> {
+    return this.request("/api/transcripts/fetch-licensed", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  getTranscript(videoId: string): Promise<TranscriptDto> {
+    return this.request(`/api/transcripts/${encodeURIComponent(videoId)}`);
+  }
+
+  searchTranscript(videoId: string, query: string): Promise<TranscriptSearchMatch[]> {
+    const q = encodeURIComponent(query);
+    return this.request(`/api/transcripts/${encodeURIComponent(videoId)}/search?q=${q}`);
+  }
+
+  getProcessingJob(jobId: string): Promise<ProcessingJobDto> {
+    return this.request(`/api/processing/${encodeURIComponent(jobId)}`);
+  }
+
+  retryProcessingJob(jobId: string): Promise<ProcessingJobDto> {
+    return this.request(`/api/processing/retry/${encodeURIComponent(jobId)}`, {
+      method: "POST"
     });
   }
 }

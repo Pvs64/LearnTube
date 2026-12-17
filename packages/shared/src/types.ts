@@ -65,4 +65,8 @@ export type ExtensionMessage =
   | {
       type: "ACTIVE_VIDEO_UPDATED";
       payload: YouTubeVideoMetadata | null;
+    }
+  | {
+      type: "SEEK_VIDEO";
+      payload: { seconds: number };
     };

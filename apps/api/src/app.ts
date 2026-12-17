@@ -10,8 +10,20 @@ import {
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
 import { createHealthRouter } from "./routes/health.routes";
+import {
+  createProcessingRouter,
+  type ProcessingRouterDeps
+} from "./routes/processing.routes";
+import {
+  createTranscriptsRouter,
+  type TranscriptsRouterDeps
+} from "./routes/transcripts.routes";
 import { createUsersRouter, type UsersRouterDeps } from "./routes/users.routes";
 import { createVideosRouter, type VideosRouterDeps } from "./routes/videos.routes";
+import { createLicensedTranscriptProvider } from "./services/licensedTranscript.service";
+import { createJobQueueDispatcher } from "./services/processing.service";
+import { createTempAudioStorage } from "./services/storage.service";
+import { createSpeechToTextProvider } from "./services/transcription.service";
 import type { syncAuthenticatedUser } from "./services/user.service";
 
 export interface CreateAppOptions {
@@ -20,6 +32,8 @@ export interface CreateAppOptions {
   syncUser?: typeof syncAuthenticatedUser;
   usersRouterDeps?: UsersRouterDeps;
   videosRouterDeps?: VideosRouterDeps;
+  transcriptsRouterDeps?: Partial<TranscriptsRouterDeps>;
+  processingRouterDeps?: Partial<ProcessingRouterDeps>;
 }
 
 export function createApp(options: CreateAppOptions): Express {
@@ -43,7 +57,7 @@ export function createApp(options: CreateAppOptions): Express {
       credentials: true
     })
   );
-  app.use(express.json({ limit: "1mb" }));
+  app.use(express.json({ limit: "2mb" }));
   app.use(requestLogger);
 
   const requireAuth = createRequireAuthMiddleware({
@@ -51,9 +65,42 @@ export function createApp(options: CreateAppOptions): Express {
     syncUser: options.syncUser
   });
 
+  const storage = options.transcriptsRouterDeps?.storage ?? createTempAudioStorage(options.env);
+  const licensedProvider =
+    options.transcriptsRouterDeps?.licensedProvider ??
+    createLicensedTranscriptProvider(options.env);
+  const sttProvider = createSpeechToTextProvider(options.env);
+  const dispatcher =
+    options.transcriptsRouterDeps?.dispatcher ??
+    options.processingRouterDeps?.dispatcher ??
+    createJobQueueDispatcher({
+      env: options.env,
+      storage,
+      sttProvider
+    });
+
   app.use("/api/health", createHealthRouter());
   app.use("/api/users", requireAuth, createUsersRouter(options.usersRouterDeps));
   app.use("/api/videos", requireAuth, createVideosRouter(options.videosRouterDeps));
+  app.use(
+    "/api/transcripts",
+    requireAuth,
+    createTranscriptsRouter({
+      storage,
+      licensedProvider,
+      dispatcher,
+      retentionHours: options.env.AUDIO_RETENTION_HOURS,
+      ...options.transcriptsRouterDeps
+    })
+  );
+  app.use(
+    "/api/processing",
+    requireAuth,
+    createProcessingRouter({
+      dispatcher,
+      ...options.processingRouterDeps
+    })
+  );
 
   app.use(notFoundHandler);
   app.use(errorHandler);

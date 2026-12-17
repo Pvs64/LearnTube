@@ -28,7 +28,8 @@ LearnTube AI is a Chrome Extension and AI learning platform designed to transfor
 
 - **Phase 1 — Project Foundation and Chrome Extension**: Completed (Manifest V3 side panel, YouTube SPA detection, background sync, 8-tab UI, English/Hinglish selector, and unit tests).
 - **Phase 2 — Backend, Database, and Authentication**: Completed (`apps/api` Node.js/Express/TypeScript + MongoDB Atlas Mongoose models + Clerk Bearer verification, `apps/web` Clerk Sync Host portal, `packages/api-client`, and extension auth bridge).
-- **Next Milestone**: **Phase 3 — Transcript Acquisition and Processing Engine** (`apps/worker` with BullMQ + Redis, Route A uploads, Route B licensed transcript provider, and S3-compatible temporary audio storage).
+- **Phase 3 — Transcript Acquisition and Processing Engine**: Completed (`apps/worker` BullMQ + Redis worker, Route A text/SRT/VTT & chunked audio transcription, Route B licensed transcript provider normalization, S3/local temp audio deletion & retention cleanup, topic-aware chunking, search, and interactive `TranscriptTab` with YouTube timestamp seek).
+- **Next Milestone**: **Phase 4 — English and Hinglish Language Engine** (3-representation transcript pipeline: original, normalized, translated + English/Hinglish translation preserving technical terminology & timestamps).
 
 ## Local Development
 
@@ -40,7 +41,8 @@ npm run build
 ```
 
 ### Environment Setup
-- **Backend API**: Copy `apps/api/.env.example` to `apps/api/.env` and set `MONGODB_URI` and `CLERK_SECRET_KEY`.
+- **Backend API**: Copy `apps/api/.env.example` to `apps/api/.env` and set `MONGODB_URI` and `CLERK_SECRET_KEY` (plus optional `REDIS_URL`, `OPENAI_API_KEY`, S3, and licensed provider keys).
+- **Background Worker**: Copy `apps/worker/.env.example` to `apps/worker/.env` and set `MONGODB_URI`, `REDIS_URL`, and `OPENAI_API_KEY`.
 - **Web Sync Host**: Copy `apps/web/.env.example` to `apps/web/.env` and set `VITE_CLERK_PUBLISHABLE_KEY`.
 - **Chrome Extension**: Copy `apps/extension/.env.example` to `apps/extension/.env` to connect Clerk Sync Host and the local API, then load `apps/extension/dist` in Chrome (`chrome://extensions` → **Load unpacked**).
 

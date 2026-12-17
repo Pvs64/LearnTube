@@ -1,7 +1,9 @@
 import type {
   ExtensionTabId,
   OutputLanguage,
+  ProcessingJobDto,
   ProcessingStatus,
+  TranscriptDto,
   YouTubeVideoMetadata
 } from "@learntube/shared";
 import { create } from "zustand";
@@ -14,11 +16,15 @@ export interface ExtensionState {
   processingStatus: ProcessingStatus;
   statusMessage: string;
   settingsOpen: boolean;
+  transcriptsByVideoId: Record<string, TranscriptDto>;
+  activeJob: ProcessingJobDto | null;
   setActiveVideo: (video: YouTubeVideoMetadata | null) => void;
   setActiveTab: (tab: ExtensionTabId) => void;
   setOutputLanguage: (language: OutputLanguage) => void;
   setProcessingStatus: (status: ProcessingStatus, message?: string) => void;
   setSettingsOpen: (open: boolean) => void;
+  setTranscriptForVideo: (videoId: string, transcript: TranscriptDto | null) => void;
+  setActiveJob: (job: ProcessingJobDto | null) => void;
   hydratePreferences: () => Promise<void>;
 }
 
@@ -33,6 +39,8 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
   processingStatus: "idle",
   statusMessage: "Open any YouTube video to get started",
   settingsOpen: false,
+  transcriptsByVideoId: {},
+  activeJob: null,
 
   setActiveVideo: (video) =>
     set((state) => ({
@@ -41,7 +49,8 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
       statusMessage: video
         ? `Detected: ${video.title}`
         : "Open any YouTube video to get started",
-      activeTab: state.activeTab
+      activeTab: state.activeTab,
+      activeJob: null
     })),
 
   setActiveTab: (activeTab) => set({ activeTab }),
@@ -62,6 +71,19 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
     })),
 
   setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+
+  setTranscriptForVideo: (videoId, transcript) =>
+    set((state) => {
+      const next = { ...state.transcriptsByVideoId };
+      if (transcript) {
+        next[videoId] = transcript;
+      } else {
+        delete next[videoId];
+      }
+      return { transcriptsByVideoId: next };
+    }),
+
+  setActiveJob: (activeJob) => set({ activeJob }),
 
   hydratePreferences: async () => {
     if (typeof chrome === "undefined" || !chrome.storage?.local) {
