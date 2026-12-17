@@ -59,10 +59,10 @@ export function useActiveVideoSync(): { refreshVideo: () => void } {
       changes: Record<string, chrome.storage.StorageChange>,
       areaName: string
     ) => {
-      if (areaName === "session" && changes[STORAGE_KEYS.ACTIVE_VIDEO]) {
+      const activeVideoChange = changes[STORAGE_KEYS.ACTIVE_VIDEO];
+      if (areaName === "session" && activeVideoChange) {
         const nextVideo =
-          (changes[STORAGE_KEYS.ACTIVE_VIDEO].newValue as YouTubeVideoMetadata | null | undefined) ??
-          null;
+          (activeVideoChange.newValue as YouTubeVideoMetadata | null | undefined) ?? null;
         setActiveVideo(nextVideo);
       }
     };

@@ -1,13 +1,16 @@
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
+
+const currentDir = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@": resolve(__dirname, "src"),
-      "@learntube/shared": resolve(__dirname, "../../packages/shared/src/index.ts")
+      "@": resolve(currentDir, "src"),
+      "@learntube/shared": resolve(currentDir, "../../packages/shared/src/index.ts")
     }
   },
   build: {
@@ -16,8 +19,8 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       input: {
-        sidepanel: resolve(__dirname, "sidepanel.html"),
-        background: resolve(__dirname, "src/background/index.ts")
+        sidepanel: resolve(currentDir, "sidepanel.html"),
+        background: resolve(currentDir, "src/background/index.ts")
       },
       output: {
         entryFileNames: (chunkInfo) =>

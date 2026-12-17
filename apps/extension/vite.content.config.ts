@@ -1,11 +1,14 @@
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+
+const currentDir = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
   resolve: {
     alias: {
-      "@": resolve(__dirname, "src"),
-      "@learntube/shared": resolve(__dirname, "../../packages/shared/src/index.ts")
+      "@": resolve(currentDir, "src"),
+      "@learntube/shared": resolve(currentDir, "../../packages/shared/src/index.ts")
     }
   },
   build: {
@@ -13,7 +16,7 @@ export default defineConfig({
     emptyOutDir: false,
     sourcemap: false,
     lib: {
-      entry: resolve(__dirname, "src/content/youtube.ts"),
+      entry: resolve(currentDir, "src/content/youtube.ts"),
       name: "LearnTubeYouTubeDetector",
       formats: ["iife"],
       fileName: () => "content/youtube.js"
