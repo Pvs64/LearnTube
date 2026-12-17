@@ -10,7 +10,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(currentDir, "src"),
-      "@learntube/shared": resolve(currentDir, "../../packages/shared/src/index.ts")
+      "@learntube/shared": resolve(currentDir, "../../packages/shared/src/index.ts"),
+      "@learntube/api-client": resolve(currentDir, "../../packages/api-client/src/index.ts")
     }
   },
   build: {
