@@ -21,6 +21,10 @@ export interface VideosRouterDeps {
   deleteVideoById?: typeof deleteOwnedVideoById;
 }
 
+function readParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 export function createVideosRouter(deps: VideosRouterDeps = {}): Router {
   const router = Router();
   const listVideos = deps.listVideos ?? listUserVideos;
@@ -73,7 +77,7 @@ export function createVideosRouter(deps: VideosRouterDeps = {}): Router {
       }
 
       try {
-        const id = req.params.id;
+        const id = readParam(req.params.id);
         if (!id) {
           next(AppError.badRequest("Video ID parameter is required"));
           return;
@@ -99,7 +103,7 @@ export function createVideosRouter(deps: VideosRouterDeps = {}): Router {
       }
 
       try {
-        const id = req.params.id;
+        const id = readParam(req.params.id);
         if (!id) {
           next(AppError.badRequest("Video ID parameter is required"));
           return;
