@@ -9,6 +9,8 @@ import {
   type ProcessingJobDto,
   type TranscriptDto,
   type TranscriptTextFormat,
+  type TranslateSelectionResultDto,
+  type TranslationDto,
   type YouTubeVideoMetadata
 } from "@learntube/shared";
 import {
@@ -18,9 +20,11 @@ import {
   FileAudio,
   FileText,
   Globe,
+  Languages,
   Loader2,
   RotateCcw,
   Search,
+  Sparkles,
   Upload
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -35,7 +39,7 @@ interface TranscriptTabProps {
 }
 
 type AcquisitionRoute = "upload" | "licensed";
-type TranscriptViewMode = "segments" | "paragraphs" | "chunks";
+type TranscriptViewMode = "segments" | "paragraphs" | "translated" | "chunks";
 
 function detectFormatFromFileName(fileName: string): TranscriptTextFormat {
   const lower = fileName.toLowerCase();
@@ -46,9 +50,12 @@ function detectFormatFromFileName(fileName: string): TranscriptTextFormat {
 
 export function TranscriptTab({ video }: TranscriptTabProps): React.JSX.Element {
   const { apiClient, isSignedIn, openSignInPortal } = useAuthSession();
+  const outputLanguage = useExtensionStore((s) => s.outputLanguage);
   const transcriptsByVideoId = useExtensionStore((s) => s.transcriptsByVideoId);
+  const translationsByKey = useExtensionStore((s) => s.translationsByKey);
   const activeJob = useExtensionStore((s) => s.activeJob);
   const setTranscriptForVideo = useExtensionStore((s) => s.setTranscriptForVideo);
+  const setTranslation = useExtensionStore((s) => s.setTranslation);
   const setActiveJob = useExtensionStore((s) => s.setActiveJob);
   const setProcessingStatus = useExtensionStore((s) => s.setProcessingStatus);
 
@@ -60,10 +67,16 @@ export function TranscriptTab({ video }: TranscriptTabProps): React.JSX.Element 
   const [selectedAudioFile, setSelectedAudioFile] = useState<File | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isTranslating, setIsTranslating] = useState(false);
+  const [selectionResult, setSelectionResult] = useState<TranslateSelectionResultDto | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const transcript: TranscriptDto | null = video
     ? (transcriptsByVideoId[video.videoId] ?? null)
+    : null;
+
+  const activeTranslation: TranslationDto | null = video
+    ? (translationsByKey[`${video.videoId}:${outputLanguage}`] ?? null)
     : null;
 
   // Load existing saved transcript from backend when signed in and video changes.
@@ -88,6 +101,37 @@ export function TranscriptTab({ video }: TranscriptTabProps): React.JSX.Element 
       cancelled = true;
     };
   }, [apiClient, isSignedIn, setTranscriptForVideo, transcript, video]);
+
+  // Load cached translation when viewing Translated mode or switching language.
+  useEffect(() => {
+    if (!video || !transcript || !apiClient || !isSignedIn || activeTranslation) {
+      return;
+    }
+
+    let cancelled = false;
+    void apiClient
+      .getTranslation(video.videoId, outputLanguage)
+      .then((fetched) => {
+        if (!cancelled) {
+          setTranslation(video.videoId, outputLanguage, fetched);
+        }
+      })
+      .catch(() => {
+        // 404 before translation is generated is expected.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeTranslation,
+    apiClient,
+    isSignedIn,
+    outputLanguage,
+    setTranslation,
+    transcript,
+    video
+  ]);
 
   // Poll active audio transcription job until completed or failed.
   useEffect(() => {
@@ -176,7 +220,6 @@ export function TranscriptTab({ video }: TranscriptTabProps): React.JSX.Element 
         });
         setTranscriptForVideo(video.videoId, saved);
       } else {
-        // Local-only parsing preview when user has not signed in to backend yet.
         const segments = parseTranscriptByFormat(textContent, format);
         if (segments.length === 0) {
           throw new Error("Could not parse transcript segments from the provided text.");
@@ -271,6 +314,66 @@ export function TranscriptTab({ video }: TranscriptTabProps): React.JSX.Element 
       setProcessingStatus("error", message);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleTranslateTranscript = async (forceRegenerate = false) => {
+    if (!video || !transcript) return;
+    if (!apiClient || !isSignedIn) {
+      setErrorMessage("Sign in via Clerk Sync Host in Settings to translate transcripts.");
+      return;
+    }
+
+    setErrorMessage(null);
+    setIsTranslating(true);
+    setProcessingStatus(
+      "processing",
+      `Translating transcript to ${outputLanguage === "hinglish" ? "Hinglish" : "English"}...`
+    );
+
+    try {
+      const translated = await apiClient.translateTranscript({
+        videoId: video.videoId,
+        targetLanguage: outputLanguage,
+        forceRegenerate
+      });
+      setTranslation(video.videoId, outputLanguage, translated);
+      setProcessingStatus("completed", "Translation ready");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Translation failed";
+      setErrorMessage(message);
+      setProcessingStatus("error", message);
+    } finally {
+      setIsTranslating(false);
+    }
+  };
+
+  const handleTranslateSelectedText = async () => {
+    if (!video) return;
+    const selected = window.getSelection()?.toString().trim() ?? "";
+    if (!selected) {
+      setErrorMessage("Highlight any sentence in the transcript first, then click Translate Selection.");
+      return;
+    }
+    if (!apiClient || !isSignedIn) {
+      setErrorMessage("Sign in via Clerk Sync Host in Settings to translate selected text.");
+      return;
+    }
+
+    setErrorMessage(null);
+    setIsTranslating(true);
+    try {
+      const result = await apiClient.translateSelection({
+        videoId: video.videoId,
+        text: selected,
+        targetLanguage: outputLanguage,
+        contextHint: video.title
+      });
+      setSelectionResult(result);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Selection translation failed");
+    } finally {
+      setIsTranslating(false);
     }
   };
 
@@ -526,6 +629,15 @@ export function TranscriptTab({ video }: TranscriptTabProps): React.JSX.Element 
               </div>
               <button
                 type="button"
+                title="Translate highlighted text in selected language"
+                onClick={() => void handleTranslateSelectedText()}
+                className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <Languages className="h-3.5 w-3.5" />
+                Selection
+              </button>
+              <button
+                type="button"
                 onClick={() => setTranscriptForVideo(video.videoId, null)}
                 className="rounded-md border border-border px-2 py-1.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
               >
@@ -533,26 +645,61 @@ export function TranscriptTab({ video }: TranscriptTabProps): React.JSX.Element 
               </button>
             </div>
 
-            <div className="mt-2 grid grid-cols-3 gap-1 rounded-md border border-border bg-muted/40 p-0.5 text-[11px]">
-              {(["segments", "paragraphs", "chunks"] as const).map((mode) => (
+            <div className="mt-2 grid grid-cols-4 gap-1 rounded-md border border-border bg-muted/40 p-0.5 text-[11px]">
+              {(
+                [
+                  { id: "segments", label: "Original" },
+                  { id: "paragraphs", label: "Normalized" },
+                  {
+                    id: "translated",
+                    label: outputLanguage === "hinglish" ? "Hinglish" : "English"
+                  },
+                  { id: "chunks", label: "Chunks" }
+                ] as const
+              ).map((mode) => (
                 <button
-                  key={mode}
+                  key={mode.id}
                   type="button"
-                  onClick={() => setViewMode(mode)}
-                  className={`rounded py-1 capitalize transition-colors ${
-                    viewMode === mode
+                  onClick={() => setViewMode(mode.id)}
+                  className={`rounded py-1 transition-colors ${
+                    viewMode === mode.id
                       ? "bg-primary text-primary-foreground font-medium"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
-                  {mode}
+                  {mode.label}
                 </button>
               ))}
             </div>
           </CardHeader>
 
           <CardContent className="max-h-[420px] space-y-2 overflow-y-auto pt-1">
-            {searchQuery.trim() && (
+            {errorMessage && (
+              <div className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-2 text-[11px] text-red-300">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
+
+            {selectionResult && (
+              <div className="space-y-1 rounded-md border border-primary/40 bg-primary/10 p-2.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-primary">
+                    Selected Text ({selectionResult.targetLanguage})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectionResult(null)}
+                    className="text-[10px] text-muted-foreground hover:text-foreground"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+                <p className="text-foreground">{selectionResult.translatedText}</p>
+              </div>
+            )}
+
+            {searchQuery.trim() && viewMode === "segments" && (
               <p className="text-[11px] text-muted-foreground">
                 {searchMatches.length} match{searchMatches.length === 1 ? "" : "es"} found
               </p>
@@ -597,6 +744,72 @@ export function TranscriptTab({ video }: TranscriptTabProps): React.JSX.Element 
                   <p className="leading-relaxed text-foreground/90">{para.text}</p>
                 </div>
               ))}
+
+            {viewMode === "translated" && (
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-muted-foreground">
+                    Output:{" "}
+                    <strong className="text-foreground">
+                      {outputLanguage === "hinglish" ? "Hinglish (Roman)" : "English"}
+                    </strong>
+                  </span>
+                  <Button
+                    size="sm"
+                    variant={activeTranslation ? "outline" : "default"}
+                    disabled={isTranslating}
+                    onClick={() => void handleTranslateTranscript(Boolean(activeTranslation))}
+                  >
+                    {isTranslating ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" />
+                    )}
+                    {activeTranslation ? "Regenerate" : "Translate Transcript"}
+                  </Button>
+                </div>
+
+                {activeTranslation ? (
+                  <>
+                    {activeTranslation.preservedTerms.length > 0 && (
+                      <div className="flex flex-wrap gap-1">
+                        {activeTranslation.preservedTerms.slice(0, 8).map((term) => (
+                          <Badge key={term} variant="outline" className="text-[10px]">
+                            {term}
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+
+                    {activeTranslation.paragraphs.map((para) => (
+                      <div
+                        key={para.index}
+                        className="space-y-1 rounded-md border border-border/60 bg-background/60 p-2.5 text-xs"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleSeek(para.startSeconds)}
+                          className="inline-flex items-center gap-1 rounded bg-primary/15 px-1.5 py-0.5 font-mono text-[10px] font-medium text-primary hover:bg-primary/25"
+                        >
+                          <Clock className="h-2.5 w-2.5" />
+                          {formatSecondsToTimestamp(para.startSeconds)} –{" "}
+                          {formatSecondsToTimestamp(para.endSeconds)}
+                        </button>
+                        <p className="leading-relaxed text-foreground/95">
+                          {para.translatedText}
+                        </p>
+                      </div>
+                    ))}
+                  </>
+                ) : (
+                  <p className="rounded-md border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
+                    Click &ldquo;Translate Transcript&rdquo; to generate timestamp-aligned{" "}
+                    {outputLanguage === "hinglish" ? "Hinglish" : "English"} paragraphs while
+                    preserving technical terms.
+                  </p>
+                )}
+              </div>
+            )}
 
             {viewMode === "chunks" &&
               transcript.chunks.map((chunk) => (
