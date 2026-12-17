@@ -1,0 +1,103 @@
+import { Worker } from "bullmq";
+import dotenv from "dotenv";
+import IORedis from "ioredis";
+import { parseApiEnv } from "../../api/src/config/env";
+import { connectToDatabase, disconnectFromDatabase } from "../../api/src/db/connection";
+import { logger } from "../../api/src/lib/logger";
+import {
+  PROCESSING_QUEUE_NAME,
+  executeAudioTranscriptionJob,
+  type AudioTranscriptionJobPayload
+} from "../../api/src/services/processing.service";
+import {
+  cleanupAbandonedAudioUploads,
+  createTempAudioStorage
+} from "../../api/src/services/storage.service";
+import { createSpeechToTextProvider } from "../../api/src/services/transcription.service";
+
+dotenv.config();
+
+async function startWorker(): Promise<void> {
+  // Worker only requires MongoDB + Redis + optional OpenAI/S3; provide placeholder Clerk key if unset.
+  const env = parseApiEnv({
+    CLERK_SECRET_KEY: process.env.CLERK_SECRET_KEY ?? "worker_unused",
+    ...process.env
+  });
+
+  if (!env.REDIS_URL) {
+    throw new Error("REDIS_URL is required to run the LearnTube BullMQ worker");
+  }
+
+  await connectToDatabase(env.MONGODB_URI);
+
+  const storage = createTempAudioStorage(env);
+  const sttProvider = createSpeechToTextProvider(env);
+  const connection = new IORedis(env.REDIS_URL, { maxRetriesPerRequest: null });
+
+  const worker = new Worker<AudioTranscriptionJobPayload>(
+    PROCESSING_QUEUE_NAME,
+    async (job) => {
+      logger.info("Processing BullMQ job", {
+        bullJobId: job.id,
+        jobId: job.data.jobId,
+        name: job.name,
+        videoId: job.data.videoId
+      });
+
+      if (job.name === "audio_transcription") {
+        await executeAudioTranscriptionJob(job.data, { storage, sttProvider });
+      }
+    },
+    {
+      connection,
+      concurrency: 3
+    }
+  );
+
+  worker.on("completed", (job) => {
+    logger.info("Completed BullMQ job", { jobId: job.data.jobId, videoId: job.data.videoId });
+  });
+
+  worker.on("failed", (job, err) => {
+    logger.error("Failed BullMQ job", {
+      jobId: job?.data?.jobId,
+      error: err.message
+    });
+  });
+
+  // Periodically sweep abandoned temporary audio objects past retention expiry.
+  const cleanupInterval = setInterval(() => {
+    void cleanupAbandonedAudioUploads(storage)
+      .then((count) => {
+        if (count > 0) {
+          logger.info("Cleaned up expired temporary audio uploads", { count });
+        }
+      })
+      .catch((err) => {
+        logger.warn("Audio retention cleanup failed", {
+          error: err instanceof Error ? err.message : String(err)
+        });
+      });
+  }, 60 * 60 * 1000);
+
+  const shutdown = async (signal: string) => {
+    logger.info("Shutting down LearnTube worker", { signal });
+    clearInterval(cleanupInterval);
+    await worker.close();
+    await connection.quit();
+    await disconnectFromDatabase();
+    process.exit(0);
+  };
+
+  process.on("SIGINT", () => void shutdown("SIGINT"));
+  process.on("SIGTERM", () => void shutdown("SIGTERM"));
+
+  logger.info("LearnTube BullMQ worker started", { queue: PROCESSING_QUEUE_NAME });
+}
+
+startWorker().catch((err) => {
+  logger.error("Failed to start LearnTube worker", {
+    message: err instanceof Error ? err.message : String(err)
+  });
+  process.exit(1);
+});
