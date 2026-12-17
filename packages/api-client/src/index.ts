@@ -2,9 +2,14 @@ import type {
   ApiErrorResponse,
   ApiSuccessResponse,
   FetchLicensedTranscriptInput,
+  OutputLanguage,
   ProcessingJobDto,
   TranscriptDto,
   TranscriptSearchMatch,
+  TranslateSelectionInput,
+  TranslateSelectionResultDto,
+  TranslateTranscriptInput,
+  TranslationDto,
   UpdatePreferencesInput,
   UploadTextTranscriptInput,
   UpsertVideoInput,
@@ -164,6 +169,33 @@ export class LearnTubeApiClient {
   retryProcessingJob(jobId: string): Promise<ProcessingJobDto> {
     return this.request(`/api/processing/retry/${encodeURIComponent(jobId)}`, {
       method: "POST"
+    });
+  }
+
+  translateTranscript(input: TranslateTranscriptInput): Promise<TranslationDto> {
+    return this.request("/api/translation", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  translateTranscriptAsync(input: TranslateTranscriptInput): Promise<{ job: ProcessingJobDto }> {
+    return this.request("/api/translation/async", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  getTranslation(videoId: string, lang: OutputLanguage): Promise<TranslationDto> {
+    return this.request(
+      `/api/translation/${encodeURIComponent(videoId)}?lang=${encodeURIComponent(lang)}`
+    );
+  }
+
+  translateSelection(input: TranslateSelectionInput): Promise<TranslateSelectionResultDto> {
+    return this.request("/api/translation/selection", {
+      method: "POST",
+      body: JSON.stringify(input)
     });
   }
 }

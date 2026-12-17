@@ -18,12 +18,17 @@ import {
   createTranscriptsRouter,
   type TranscriptsRouterDeps
 } from "./routes/transcripts.routes";
+import {
+  createTranslationRouter,
+  type TranslationRouterDeps
+} from "./routes/translation.routes";
 import { createUsersRouter, type UsersRouterDeps } from "./routes/users.routes";
 import { createVideosRouter, type VideosRouterDeps } from "./routes/videos.routes";
 import { createLicensedTranscriptProvider } from "./services/licensedTranscript.service";
 import { createJobQueueDispatcher } from "./services/processing.service";
 import { createTempAudioStorage } from "./services/storage.service";
 import { createSpeechToTextProvider } from "./services/transcription.service";
+import { createLanguageModelProvider } from "./services/translation.service";
 import type { syncAuthenticatedUser } from "./services/user.service";
 
 export interface CreateAppOptions {
@@ -33,6 +38,7 @@ export interface CreateAppOptions {
   usersRouterDeps?: UsersRouterDeps;
   videosRouterDeps?: VideosRouterDeps;
   transcriptsRouterDeps?: Partial<TranscriptsRouterDeps>;
+  translationRouterDeps?: Partial<TranslationRouterDeps>;
   processingRouterDeps?: Partial<ProcessingRouterDeps>;
 }
 
@@ -70,13 +76,17 @@ export function createApp(options: CreateAppOptions): Express {
     options.transcriptsRouterDeps?.licensedProvider ??
     createLicensedTranscriptProvider(options.env);
   const sttProvider = createSpeechToTextProvider(options.env);
+  const languageProvider =
+    options.translationRouterDeps?.languageProvider ?? createLanguageModelProvider(options.env);
   const dispatcher =
     options.transcriptsRouterDeps?.dispatcher ??
+    options.translationRouterDeps?.dispatcher ??
     options.processingRouterDeps?.dispatcher ??
     createJobQueueDispatcher({
       env: options.env,
       storage,
-      sttProvider
+      sttProvider,
+      languageProvider
     });
 
   app.use("/api/health", createHealthRouter());
@@ -91,6 +101,15 @@ export function createApp(options: CreateAppOptions): Express {
       dispatcher,
       retentionHours: options.env.AUDIO_RETENTION_HOURS,
       ...options.transcriptsRouterDeps
+    })
+  );
+  app.use(
+    "/api/translation",
+    requireAuth,
+    createTranslationRouter({
+      languageProvider,
+      dispatcher,
+      ...options.translationRouterDeps
     })
   );
   app.use(
