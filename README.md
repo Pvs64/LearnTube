@@ -29,7 +29,8 @@ LearnTube AI is a Chrome Extension and AI learning platform designed to transfor
 - **Phase 1 — Project Foundation and Chrome Extension**: Completed (Manifest V3 side panel, YouTube SPA detection, background sync, 8-tab UI, English/Hinglish selector, and unit tests).
 - **Phase 2 — Backend, Database, and Authentication**: Completed (`apps/api` Node.js/Express/TypeScript + MongoDB Atlas Mongoose models + Clerk Bearer verification, `apps/web` Clerk Sync Host portal, `packages/api-client`, and extension auth bridge).
 - **Phase 3 — Transcript Acquisition and Processing Engine**: Completed (`apps/worker` BullMQ + Redis worker, Route A text/SRT/VTT & chunked audio transcription, Route B licensed transcript provider normalization, S3/local temp audio deletion & retention cleanup, topic-aware chunking, search, and interactive `TranscriptTab` with YouTube timestamp seek).
-- **Next Milestone**: **Phase 4 — English and Hinglish Language Engine** (3-representation transcript pipeline: original, normalized, translated + English/Hinglish translation preserving technical terminology & timestamps).
+- **Phase 4 — English and Hinglish Language Engine**: Completed (3-representation transcript storage: Original, Normalized, and Translated; Roman-script Hinglish & English translation preserving technical terms & timestamps; selection translation; BullMQ `transcript_translation` job; and 6-category evaluation dataset tests).
+- **Next Milestone**: **Phase 5 — AI Summary and Notes Engine** (hierarchical long-video summarization, quick/standard/detailed/topic/chapter summaries, structured notes with definitions, formulas, and timestamp references).
 
 ## Local Development
 
