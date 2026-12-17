@@ -68,7 +68,7 @@ export function containsDevanagariScript(text: string): boolean {
 }
 
 const TECHNICAL_TERM_REGEX =
-  /\b(?:[A-Z]{2,}[0-9]*|[0-9]+[A-Z]{2,}|[A-Z][a-z]+[A-Z][A-Za-z0-9]*|O\([^)]+\)|B\+\s*Tree|SQL|API|HTTP|HTTPS|TCP\/IP|ACID|DBMS|JSON|JWT|REST|RAG|LLM|CPU|GPU|RAM)\b/g;
+  /\bO\([^)]+\)|\bB\+\s*Tree\b|\b(?:[A-Z]{2,}[0-9]*|[0-9]+[A-Z]{2,}|[A-Z][a-z]+[A-Z][A-Za-z0-9]*|SQL|API|HTTP|HTTPS|TCP\/IP|ACID|DBMS|JSON|JWT|REST|RAG|LLM|CPU|GPU|RAM)\b/g;
 
 /**
  * Extracts technical acronyms, complexity notations, and alphanumeric terms
