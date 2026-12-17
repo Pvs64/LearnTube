@@ -10,6 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@clerk/chrome-extension": "^2.1.0",
+    "@learntube/api-client": "*",
     "@learntube/shared": "*",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",

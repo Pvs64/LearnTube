@@ -26,8 +26,9 @@ LearnTube AI is a Chrome Extension and AI learning platform designed to transfor
 
 ## Current Status
 
-- **Phase 1 — Project Foundation and Chrome Extension**: Completed (Manifest V3 side panel, YouTube SPA video detection, background service worker sync, Zustand state, 8-tab shell, English/Hinglish selector, and unit tests).
-- **Next Milestone**: **Phase 2 — Backend, Database, and Authentication** (`apps/api` with Node.js, Express, TypeScript, MongoDB Atlas, and Clerk Auth).
+- **Phase 1 — Project Foundation and Chrome Extension**: Completed (Manifest V3 side panel, YouTube SPA detection, background sync, 8-tab UI, English/Hinglish selector, and unit tests).
+- **Phase 2 — Backend, Database, and Authentication**: Completed (`apps/api` Node.js/Express/TypeScript + MongoDB Atlas Mongoose models + Clerk Bearer verification, `apps/web` Clerk Sync Host portal, `packages/api-client`, and extension auth bridge).
+- **Next Milestone**: **Phase 3 — Transcript Acquisition and Processing Engine** (`apps/worker` with BullMQ + Redis, Route A uploads, Route B licensed transcript provider, and S3-compatible temporary audio storage).
 
 ## Local Development
 
@@ -38,5 +39,8 @@ npm run test
 npm run build
 ```
 
-Load `apps/extension/dist` in Chrome (`chrome://extensions` → Enable Developer mode → **Load unpacked**).
+### Environment Setup
+- **Backend API**: Copy `apps/api/.env.example` to `apps/api/.env` and set `MONGODB_URI` and `CLERK_SECRET_KEY`.
+- **Web Sync Host**: Copy `apps/web/.env.example` to `apps/web/.env` and set `VITE_CLERK_PUBLISHABLE_KEY`.
+- **Chrome Extension**: Copy `apps/extension/.env.example` to `apps/extension/.env` to connect Clerk Sync Host and the local API, then load `apps/extension/dist` in Chrome (`chrome://extensions` → **Load unpacked**).
 

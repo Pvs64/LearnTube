@@ -1,15 +1,19 @@
+import type { OutputLanguage } from "@learntube/shared";
+import { useEffect } from "react";
 import { Header } from "./components/Header";
 import { NavigationTabs } from "./components/NavigationTabs";
 import { SettingsPanel } from "./components/SettingsPanel";
 import { StatusBar } from "./components/StatusBar";
 import { VideoInfoCard } from "./components/VideoInfoCard";
+import { ExtensionAuthProvider, useAuthSession } from "./context/AuthContext";
 import { useActiveVideoSync } from "./hooks/useActiveVideoSync";
 import { useExtensionStore } from "./store/useExtensionStore";
 import { FeatureTabView } from "./tabs/FeatureTabView";
 import { OverviewTab } from "./tabs/OverviewTab";
 
-export function App(): React.JSX.Element {
+function SidePanelShell(): React.JSX.Element {
   const { refreshVideo } = useActiveVideoSync();
+  const { apiClient, isSignedIn, profile } = useAuthSession();
 
   const activeVideo = useExtensionStore((s) => s.activeVideo);
   const activeTab = useExtensionStore((s) => s.activeTab);
@@ -22,25 +26,55 @@ export function App(): React.JSX.Element {
   const setOutputLanguage = useExtensionStore((s) => s.setOutputLanguage);
   const setSettingsOpen = useExtensionStore((s) => s.setSettingsOpen);
 
+  useEffect(() => {
+    if (profile?.preferences.outputLanguage) {
+      setOutputLanguage(profile.preferences.outputLanguage);
+    }
+  }, [profile?.preferences.outputLanguage, setOutputLanguage]);
+
+  useEffect(() => {
+    if (!apiClient || !isSignedIn || !activeVideo) {
+      return;
+    }
+
+    void apiClient
+      .upsertVideo({
+        videoId: activeVideo.videoId,
+        url: activeVideo.url,
+        title: activeVideo.title,
+        channelName: activeVideo.channelName,
+        thumbnailUrl: activeVideo.thumbnailUrl,
+        isShorts: activeVideo.isShorts
+      })
+      .catch(() => {
+        // Non-blocking sync; API may be offline in local extension-only testing.
+      });
+  }, [activeVideo, apiClient, isSignedIn]);
+
+  const handleLanguageChange = (language: OutputLanguage) => {
+    setOutputLanguage(language);
+    if (apiClient && isSignedIn) {
+      void apiClient.updatePreferences({ outputLanguage: language }).catch(() => {});
+    }
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header
         outputLanguage={outputLanguage}
-        onLanguageChange={setOutputLanguage}
+        onLanguageChange={handleLanguageChange}
         onRefreshVideo={refreshVideo}
         settingsOpen={settingsOpen}
         onToggleSettings={() => setSettingsOpen(!settingsOpen)}
       />
 
-      {!settingsOpen && (
-        <NavigationTabs activeTab={activeTab} onSelectTab={setActiveTab} />
-      )}
+      {!settingsOpen && <NavigationTabs activeTab={activeTab} onSelectTab={setActiveTab} />}
 
       <main className="flex-1 space-y-3 overflow-y-auto p-3.5">
         {settingsOpen ? (
           <SettingsPanel
             outputLanguage={outputLanguage}
-            onLanguageChange={setOutputLanguage}
+            onLanguageChange={handleLanguageChange}
             onClose={() => setSettingsOpen(false)}
           />
         ) : (
@@ -71,5 +105,13 @@ export function App(): React.JSX.Element {
         outputLanguage={outputLanguage}
       />
     </div>
+  );
+}
+
+export function App(): React.JSX.Element {
+  return (
+    <ExtensionAuthProvider>
+      <SidePanelShell />
+    </ExtensionAuthProvider>
   );
 }
