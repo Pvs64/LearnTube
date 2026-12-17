@@ -26,5 +26,17 @@ LearnTube AI is a Chrome Extension and AI learning platform designed to transfor
 
 ## Current Status
 
-- Blueprint finalized in [`docs/BLUEPRINT.md`](./docs/BLUEPRINT.md).
-- Ready to begin **Phase 1 — Project Foundation and Chrome Extension**.
+- **Phase 1 — Project Foundation and Chrome Extension**: Completed (Manifest V3 side panel, YouTube SPA video detection, background service worker sync, Zustand state, 8-tab shell, English/Hinglish selector, and unit tests).
+- **Next Milestone**: **Phase 2 — Backend, Database, and Authentication** (`apps/api` with Node.js, Express, TypeScript, MongoDB Atlas, and Clerk Auth).
+
+## Local Development
+
+```bash
+npm install
+npm run typecheck
+npm run test
+npm run build
+```
+
+Load `apps/extension/dist` in Chrome (`chrome://extensions` → Enable Developer mode → **Load unpacked**).
+
