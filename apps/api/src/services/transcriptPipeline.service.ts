@@ -15,7 +15,12 @@ import {
   type TranscriptDocument
 } from "../models";
 
-export function mapTranscriptChunkToDto(chunk: TranscriptChunkDocument): TranscriptChunkDto {
+export type TranscriptChunkLike = Pick<
+  TranscriptChunkDocument,
+  "_id" | "chunkIndex" | "startSeconds" | "endSeconds" | "text" | "topicHint" | "tokenEstimate"
+>;
+
+export function mapTranscriptChunkToDto(chunk: TranscriptChunkLike): TranscriptChunkDto {
   return {
     id: String(chunk._id),
     chunkIndex: chunk.chunkIndex,
@@ -29,7 +34,7 @@ export function mapTranscriptChunkToDto(chunk: TranscriptChunkDocument): Transcr
 
 export function mapTranscriptToDto(
   transcript: TranscriptDocument,
-  chunks: readonly TranscriptChunkDocument[]
+  chunks: readonly TranscriptChunkLike[]
 ): TranscriptDto {
   return {
     id: String(transcript._id),
