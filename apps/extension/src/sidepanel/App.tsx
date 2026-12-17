@@ -10,6 +10,7 @@ import { useActiveVideoSync } from "./hooks/useActiveVideoSync";
 import { useExtensionStore } from "./store/useExtensionStore";
 import { FeatureTabView } from "./tabs/FeatureTabView";
 import { OverviewTab } from "./tabs/OverviewTab";
+import { TranscriptTab } from "./tabs/TranscriptTab";
 
 function SidePanelShell(): React.JSX.Element {
   const { refreshVideo } = useActiveVideoSync();
@@ -87,6 +88,8 @@ function SidePanelShell(): React.JSX.Element {
                 outputLanguage={outputLanguage}
                 onNavigateTab={setActiveTab}
               />
+            ) : activeTab === "transcript" ? (
+              <TranscriptTab video={activeVideo} />
             ) : (
               <FeatureTabView
                 tabId={activeTab}

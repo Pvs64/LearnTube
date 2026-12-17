@@ -83,6 +83,19 @@ function initYouTubeDetector(): void {
     if (message?.type === "REQUEST_ACTIVE_VIDEO") {
       const metadata = extractYouTubeMetadataFromDocument(window.location.href, document);
       sendResponse({ metadata });
+      return false;
+    }
+
+    if (message?.type === "SEEK_VIDEO") {
+      const videoElement = document.querySelector("video");
+      if (videoElement && Number.isFinite(message.payload.seconds)) {
+        videoElement.currentTime = Math.max(0, message.payload.seconds);
+        void videoElement.play().catch(() => {});
+        sendResponse({ ok: true });
+      } else {
+        sendResponse({ ok: false });
+      }
+      return false;
     }
     return false;
   });
