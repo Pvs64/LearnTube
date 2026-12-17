@@ -1,8 +1,11 @@
 import type {
   ExtensionTabId,
+  NotesDto,
   OutputLanguage,
   ProcessingJobDto,
   ProcessingStatus,
+  SummaryDepth,
+  SummaryDto,
   TranscriptDto,
   TranslationDto,
   YouTubeVideoMetadata
@@ -19,6 +22,8 @@ export interface ExtensionState {
   settingsOpen: boolean;
   transcriptsByVideoId: Record<string, TranscriptDto>;
   translationsByKey: Record<string, TranslationDto>;
+  summariesByKey: Record<string, SummaryDto>;
+  notesByKey: Record<string, NotesDto>;
   activeJob: ProcessingJobDto | null;
   setActiveVideo: (video: YouTubeVideoMetadata | null) => void;
   setActiveTab: (tab: ExtensionTabId) => void;
@@ -31,6 +36,13 @@ export interface ExtensionState {
     language: OutputLanguage,
     translation: TranslationDto | null
   ) => void;
+  setSummary: (
+    videoId: string,
+    depth: SummaryDepth,
+    language: OutputLanguage,
+    summary: SummaryDto | null
+  ) => void;
+  setNotes: (videoId: string, language: OutputLanguage, notes: NotesDto | null) => void;
   setActiveJob: (job: ProcessingJobDto | null) => void;
   hydratePreferences: () => Promise<void>;
 }
@@ -48,6 +60,8 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
   settingsOpen: false,
   transcriptsByVideoId: {},
   translationsByKey: {},
+  summariesByKey: {},
+  notesByKey: {},
   activeJob: null,
 
   setActiveVideo: (video) =>
@@ -101,6 +115,30 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
         delete next[key];
       }
       return { translationsByKey: next };
+    }),
+
+  setSummary: (videoId, depth, language, summary) =>
+    set((state) => {
+      const key = `${videoId}:${depth}:${language}`;
+      const next = { ...state.summariesByKey };
+      if (summary) {
+        next[key] = summary;
+      } else {
+        delete next[key];
+      }
+      return { summariesByKey: next };
+    }),
+
+  setNotes: (videoId, language, notes) =>
+    set((state) => {
+      const key = `${videoId}:${language}`;
+      const next = { ...state.notesByKey };
+      if (notes) {
+        next[key] = notes;
+      } else {
+        delete next[key];
+      }
+      return { notesByKey: next };
     }),
 
   setActiveJob: (activeJob) => set({ activeJob }),
