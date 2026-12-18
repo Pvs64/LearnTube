@@ -9,6 +9,7 @@ import {
 } from "./middleware/auth";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
+import { createChatRouter, type ChatRouterDeps } from "./routes/chat.routes";
 import { createHealthRouter } from "./routes/health.routes";
 import { createNotesRouter, type NotesRouterDeps } from "./routes/notes.routes";
 import {
@@ -28,6 +29,7 @@ import { createUsersRouter, type UsersRouterDeps } from "./routes/users.routes";
 import { createVideosRouter, type VideosRouterDeps } from "./routes/videos.routes";
 import { createLicensedTranscriptProvider } from "./services/licensedTranscript.service";
 import { createJobQueueDispatcher } from "./services/processing.service";
+import { createRagAiProvider } from "./services/ragChat.service";
 import { createTempAudioStorage } from "./services/storage.service";
 import { createStudyMaterialAiProvider } from "./services/studyMaterial.service";
 import { createSpeechToTextProvider } from "./services/transcription.service";
@@ -44,6 +46,7 @@ export interface CreateAppOptions {
   translationRouterDeps?: Partial<TranslationRouterDeps>;
   summariesRouterDeps?: Partial<SummariesRouterDeps>;
   notesRouterDeps?: Partial<NotesRouterDeps>;
+  chatRouterDeps?: Partial<ChatRouterDeps>;
   processingRouterDeps?: Partial<ProcessingRouterDeps>;
 }
 
@@ -87,17 +90,20 @@ export function createApp(options: CreateAppOptions): Express {
     options.summariesRouterDeps?.studyProvider ??
     options.notesRouterDeps?.studyProvider ??
     createStudyMaterialAiProvider(options.env);
+  const ragProvider = options.chatRouterDeps?.ragProvider ?? createRagAiProvider(options.env);
   const dispatcher =
     options.transcriptsRouterDeps?.dispatcher ??
     options.translationRouterDeps?.dispatcher ??
     options.summariesRouterDeps?.dispatcher ??
+    options.chatRouterDeps?.dispatcher ??
     options.processingRouterDeps?.dispatcher ??
     createJobQueueDispatcher({
       env: options.env,
       storage,
       sttProvider,
       languageProvider,
-      studyProvider
+      studyProvider,
+      ragProvider
     });
 
   app.use("/api/health", createHealthRouter());
@@ -138,6 +144,15 @@ export function createApp(options: CreateAppOptions): Express {
     createNotesRouter({
       studyProvider,
       ...options.notesRouterDeps
+    })
+  );
+  app.use(
+    "/api/chat",
+    requireAuth,
+    createChatRouter({
+      ragProvider,
+      dispatcher,
+      ...options.chatRouterDeps
     })
   );
   app.use(
