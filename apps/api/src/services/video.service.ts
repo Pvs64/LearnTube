@@ -7,6 +7,7 @@ import {
 import { isValidObjectId } from "mongoose";
 import { AppError } from "../lib/errors";
 import { VideoModel, type VideoDocument } from "../models";
+import { cascadeDeleteOwnedVideoData } from "./library.service";
 
 export function mapVideoToDto(video: VideoDocument): VideoDto {
   return {
@@ -89,6 +90,7 @@ export async function deleteOwnedVideoById(
     throw AppError.forbidden("You do not have permission to delete this video");
   }
 
+  await cascadeDeleteOwnedVideoData(ownerId, video.videoId, String(video._id));
   await video.deleteOne();
   return { deleted: true, id };
 }
