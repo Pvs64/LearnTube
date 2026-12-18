@@ -1,3 +1,5 @@
+export * from "./conversation.model";
+export * from "./message.model";
 export * from "./notes.model";
 export * from "./processingJob.model";
 export * from "./subscription.model";
