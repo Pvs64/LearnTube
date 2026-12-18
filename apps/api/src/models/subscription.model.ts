@@ -5,7 +5,11 @@ export interface SubscriptionDocument extends Document {
   plan: "free" | "pro";
   status: "active" | "trialing" | "past_due" | "canceled" | "expired";
   provider?: "razorpay" | "stripe";
+  billingInterval?: "monthly" | "annual";
+  providerCustomerId?: string;
   providerSubscriptionId?: string;
+  cancelAtPeriodEnd: boolean;
+  currentPeriodStart?: Date;
   currentPeriodEnd?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -22,7 +26,11 @@ const subscriptionSchema = new Schema<SubscriptionDocument>(
       required: true
     },
     provider: { type: String, enum: ["razorpay", "stripe"] },
-    providerSubscriptionId: { type: String },
+    billingInterval: { type: String, enum: ["monthly", "annual"] },
+    providerCustomerId: { type: String },
+    providerSubscriptionId: { type: String, index: true },
+    cancelAtPeriodEnd: { type: Boolean, default: false },
+    currentPeriodStart: { type: Date },
     currentPeriodEnd: { type: Date }
   },
   { timestamps: true, collection: "subscriptions" }

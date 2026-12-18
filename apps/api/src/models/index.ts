@@ -1,3 +1,5 @@
+export * from "./auditEvent.model";
+export * from "./billingTransaction.model";
 export * from "./conversation.model";
 export * from "./flashcard.model";
 export * from "./flashcardSet.model";
