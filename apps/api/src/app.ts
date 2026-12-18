@@ -15,6 +15,7 @@ import {
   type FlashcardsRouterDeps
 } from "./routes/flashcards.routes";
 import { createHealthRouter } from "./routes/health.routes";
+import { createLibraryRouter, type LibraryRouterDeps } from "./routes/library.routes";
 import { createNotesRouter, type NotesRouterDeps } from "./routes/notes.routes";
 import {
   createProcessingRouter,
@@ -55,6 +56,7 @@ export interface CreateAppOptions {
   chatRouterDeps?: Partial<ChatRouterDeps>;
   flashcardsRouterDeps?: Partial<FlashcardsRouterDeps>;
   quizzesRouterDeps?: Partial<QuizzesRouterDeps>;
+  libraryRouterDeps?: LibraryRouterDeps;
   processingRouterDeps?: Partial<ProcessingRouterDeps>;
 }
 
@@ -188,6 +190,7 @@ export function createApp(options: CreateAppOptions): Express {
       ...options.quizzesRouterDeps
     })
   );
+  app.use("/api/library", requireAuth, createLibraryRouter(options.libraryRouterDeps));
   app.use(
     "/api/processing",
     requireAuth,
