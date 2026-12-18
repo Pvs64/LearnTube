@@ -6,12 +6,19 @@ import type {
   ChatMessageDto,
   ConversationDto,
   FetchLicensedTranscriptInput,
+  FlashcardDto,
+  FlashcardSetDto,
+  GenerateFlashcardsInput,
   GenerateNotesInput,
+  GenerateQuizInput,
   GenerateSummaryInput,
   IndexEmbeddingsInput,
   NotesDto,
   OutputLanguage,
   ProcessingJobDto,
+  QuizAttemptDto,
+  QuizDto,
+  SubmitQuizInput,
   SummaryDepth,
   SummaryDto,
   TranscriptDto,
@@ -20,6 +27,7 @@ import type {
   TranslateSelectionResultDto,
   TranslateTranscriptInput,
   TranslationDto,
+  UpdateFlashcardInput,
   UpdateNotesInput,
   UpdatePreferencesInput,
   UploadTextTranscriptInput,
@@ -288,5 +296,56 @@ export class LearnTubeApiClient {
     return this.request(
       `/api/chat/conversations/${encodeURIComponent(conversationId)}/messages`
     );
+  }
+
+  generateFlashcards(input: GenerateFlashcardsInput): Promise<FlashcardSetDto> {
+    return this.request("/api/flashcards/generate", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  getFlashcardSet(videoId: string, lang: OutputLanguage): Promise<FlashcardSetDto> {
+    return this.request(
+      `/api/flashcards/${encodeURIComponent(videoId)}?lang=${encodeURIComponent(lang)}`
+    );
+  }
+
+  updateFlashcard(cardId: string, input: UpdateFlashcardInput): Promise<FlashcardDto> {
+    return this.request(`/api/flashcards/cards/${encodeURIComponent(cardId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(input)
+    });
+  }
+
+  toggleFlashcardSetSaved(setId: string, isSaved: boolean): Promise<FlashcardSetDto> {
+    return this.request(`/api/flashcards/sets/${encodeURIComponent(setId)}/save`, {
+      method: "PATCH",
+      body: JSON.stringify({ isSaved })
+    });
+  }
+
+  generateQuiz(input: GenerateQuizInput): Promise<QuizDto> {
+    return this.request("/api/quizzes/generate", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  getQuiz(videoId: string, lang: OutputLanguage): Promise<QuizDto> {
+    return this.request(
+      `/api/quizzes/${encodeURIComponent(videoId)}?lang=${encodeURIComponent(lang)}`
+    );
+  }
+
+  submitQuiz(quizId: string, input: SubmitQuizInput): Promise<QuizAttemptDto> {
+    return this.request(`/api/quizzes/${encodeURIComponent(quizId)}/submit`, {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  listQuizAttempts(videoId: string): Promise<QuizAttemptDto[]> {
+    return this.request(`/api/quizzes/${encodeURIComponent(videoId)}/attempts`);
   }
 }
