@@ -2,10 +2,13 @@ import type {
   ChatMessageDto,
   ConversationDto,
   ExtensionTabId,
+  FlashcardSetDto,
   NotesDto,
   OutputLanguage,
   ProcessingJobDto,
   ProcessingStatus,
+  QuizAttemptDto,
+  QuizDto,
   SummaryDepth,
   SummaryDto,
   TranscriptDto,
@@ -28,6 +31,9 @@ export interface ExtensionState {
   notesByKey: Record<string, NotesDto>;
   conversationsByVideoId: Record<string, ConversationDto[]>;
   messagesByConversationId: Record<string, ChatMessageDto[]>;
+  flashcardsByKey: Record<string, FlashcardSetDto>;
+  quizzesByKey: Record<string, QuizDto>;
+  quizAttemptsByVideoId: Record<string, QuizAttemptDto[]>;
   activeJob: ProcessingJobDto | null;
   setActiveVideo: (video: YouTubeVideoMetadata | null) => void;
   setActiveTab: (tab: ExtensionTabId) => void;
@@ -49,6 +55,13 @@ export interface ExtensionState {
   setNotes: (videoId: string, language: OutputLanguage, notes: NotesDto | null) => void;
   setConversationsForVideo: (videoId: string, conversations: ConversationDto[]) => void;
   setMessagesForConversation: (conversationId: string, messages: ChatMessageDto[]) => void;
+  setFlashcardSet: (
+    videoId: string,
+    language: OutputLanguage,
+    setDto: FlashcardSetDto | null
+  ) => void;
+  setQuiz: (videoId: string, language: OutputLanguage, quiz: QuizDto | null) => void;
+  setQuizAttemptsForVideo: (videoId: string, attempts: QuizAttemptDto[]) => void;
   setActiveJob: (job: ProcessingJobDto | null) => void;
   hydratePreferences: () => Promise<void>;
 }
@@ -70,6 +83,9 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
   notesByKey: {},
   conversationsByVideoId: {},
   messagesByConversationId: {},
+  flashcardsByKey: {},
+  quizzesByKey: {},
+  quizAttemptsByVideoId: {},
   activeJob: null,
 
   setActiveVideo: (video) =>
@@ -162,6 +178,38 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
       messagesByConversationId: {
         ...state.messagesByConversationId,
         [conversationId]: messages
+      }
+    })),
+
+  setFlashcardSet: (videoId, language, setDto) =>
+    set((state) => {
+      const key = `${videoId}:${language}`;
+      const next = { ...state.flashcardsByKey };
+      if (setDto) {
+        next[key] = setDto;
+      } else {
+        delete next[key];
+      }
+      return { flashcardsByKey: next };
+    }),
+
+  setQuiz: (videoId, language, quiz) =>
+    set((state) => {
+      const key = `${videoId}:${language}`;
+      const next = { ...state.quizzesByKey };
+      if (quiz) {
+        next[key] = quiz;
+      } else {
+        delete next[key];
+      }
+      return { quizzesByKey: next };
+    }),
+
+  setQuizAttemptsForVideo: (videoId, attempts) =>
+    set((state) => ({
+      quizAttemptsByVideoId: {
+        ...state.quizAttemptsByVideoId,
+        [videoId]: attempts
       }
     })),
 

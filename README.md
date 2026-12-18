@@ -32,7 +32,8 @@ LearnTube AI is a Chrome Extension and AI learning platform designed to transfor
 - **Phase 4 — English and Hinglish Language Engine**: Completed (3-representation transcript storage: Original, Normalized, and Translated; Roman-script Hinglish & English translation preserving technical terms & timestamps; selection translation; BullMQ `transcript_translation` job; and 6-category evaluation dataset tests).
 - **Phase 5 — AI Summary and Notes Engine**: Completed (hierarchical long-video summarization, Quick/Standard/Detailed/Topic-wise/Chapter-wise summaries, structured notes with definitions, formulas, examples, exam notes, section-targeted note generation, Markdown editing, save toggles, and interactive `SummaryTab` & `NotesTab`).
 - **Phase 6 — Ask AI and RAG**: Completed (OpenAI embeddings on `transcriptChunks`, hybrid semantic + keyword retrieval, transcript-grounded Q&A with clickable timestamp citations, out-of-video-scope disclosure, Simple/Detailed/Examples modes, English/Hinglish answers, conversation history, BullMQ `embedding_generation` job, and interactive `AskAiTab`).
-- **Next Milestone**: **Phase 7 — Flashcards and Quiz Engine** (automatic flashcards with flip/known/favorite/shuffle + MCQ quizzes with topic/difficulty selection, explanations, scoring, and weak-topic identification).
+- **Phase 7 — Flashcards and Quiz Engine**: Completed (active-recall flashcards with topic/difficulty, flip, known/unknown, favorite, shuffle, and save + MCQ quizzes with configurable count/topic/difficulty, explanations, scoring, attempt history, weak-topic identification, BullMQ jobs, and interactive `FlashcardsTab` & `QuizTab`).
+- **Next Milestone**: **Phase 8 — Learning Library and History** (folders, saved videos/transcripts/summaries/notes/flashcards/quizzes, search & filtering, recently viewed, delete & resume sessions).
 
 ## Local Development
 

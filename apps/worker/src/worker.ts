@@ -8,14 +8,19 @@ import {
   PROCESSING_QUEUE_NAME,
   executeAudioTranscriptionJob,
   executeEmbeddingGenerationJob,
+  executeFlashcardGenerationJob,
+  executeQuizGenerationJob,
   executeSummaryGenerationJob,
   executeTranscriptTranslationJob,
   type AudioTranscriptionJobPayload,
   type EmbeddingGenerationJobPayload,
+  type FlashcardGenerationJobPayload,
+  type QuizGenerationJobPayload,
   type SummaryGenerationJobPayload,
   type TranscriptTranslationJobPayload
 } from "../../api/src/services/processing.service";
 import { createRagAiProvider } from "../../api/src/services/ragChat.service";
+import { createRevisionAiProvider } from "../../api/src/services/revision.service";
 import {
   cleanupAbandonedAudioUploads,
   createTempAudioStorage
@@ -44,6 +49,7 @@ async function startWorker(): Promise<void> {
   const languageProvider = createLanguageModelProvider(env);
   const studyProvider = createStudyMaterialAiProvider(env);
   const ragProvider = createRagAiProvider(env);
+  const revisionProvider = createRevisionAiProvider(env);
   const connection = new IORedis(env.REDIS_URL, { maxRetriesPerRequest: null });
 
   const worker = new Worker<
@@ -51,6 +57,8 @@ async function startWorker(): Promise<void> {
     | TranscriptTranslationJobPayload
     | SummaryGenerationJobPayload
     | EmbeddingGenerationJobPayload
+    | FlashcardGenerationJobPayload
+    | QuizGenerationJobPayload
   >(
     PROCESSING_QUEUE_NAME,
     async (job) => {
@@ -77,6 +85,14 @@ async function startWorker(): Promise<void> {
       } else if (job.name === "embedding_generation") {
         await executeEmbeddingGenerationJob(job.data as EmbeddingGenerationJobPayload, {
           ragProvider
+        });
+      } else if (job.name === "flashcard_generation") {
+        await executeFlashcardGenerationJob(job.data as FlashcardGenerationJobPayload, {
+          revisionProvider
+        });
+      } else if (job.name === "quiz_generation") {
+        await executeQuizGenerationJob(job.data as QuizGenerationJobPayload, {
+          revisionProvider
         });
       }
     },

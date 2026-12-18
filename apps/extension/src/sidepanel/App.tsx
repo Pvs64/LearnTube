@@ -10,8 +10,10 @@ import { useActiveVideoSync } from "./hooks/useActiveVideoSync";
 import { useExtensionStore } from "./store/useExtensionStore";
 import { AskAiTab } from "./tabs/AskAiTab";
 import { FeatureTabView } from "./tabs/FeatureTabView";
+import { FlashcardsTab } from "./tabs/FlashcardsTab";
 import { NotesTab } from "./tabs/NotesTab";
 import { OverviewTab } from "./tabs/OverviewTab";
+import { QuizTab } from "./tabs/QuizTab";
 import { SummaryTab } from "./tabs/SummaryTab";
 import { TranscriptTab } from "./tabs/TranscriptTab";
 
@@ -99,6 +101,10 @@ function SidePanelShell(): React.JSX.Element {
               <NotesTab video={activeVideo} />
             ) : activeTab === "ask-ai" ? (
               <AskAiTab video={activeVideo} />
+            ) : activeTab === "flashcards" ? (
+              <FlashcardsTab video={activeVideo} />
+            ) : activeTab === "quiz" ? (
+              <QuizTab video={activeVideo} />
             ) : (
               <FeatureTabView
                 tabId={activeTab}

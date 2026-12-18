@@ -6,3 +6,4 @@ export * from "./transcriptPipeline";
 export * from "./translation";
 export * from "./studyMaterial";
 export * from "./chat";
+export * from "./revision";
