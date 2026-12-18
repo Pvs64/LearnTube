@@ -10,7 +10,9 @@ import {
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { createQuotaMiddleware, resolveDefaultQuotaChecker, type QuotaChecker } from "./middleware/quota";
 import { requestLogger } from "./middleware/requestLogger";
+import { createAnalyticsRouter, type AnalyticsRouterDeps } from "./routes/analytics.routes";
 import { createChatRouter, type ChatRouterDeps } from "./routes/chat.routes";
+import { createExportsRouter, type ExportsRouterDeps } from "./routes/exports.routes";
 import {
   createFlashcardsRouter,
   type FlashcardsRouterDeps
@@ -67,6 +69,8 @@ export interface CreateAppOptions {
   libraryRouterDeps?: LibraryRouterDeps;
   subscriptionsRouterDeps?: Partial<SubscriptionsRouterDeps>;
   usageRouterDeps?: UsageRouterDeps;
+  analyticsRouterDeps?: AnalyticsRouterDeps;
+  exportsRouterDeps?: ExportsRouterDeps;
   webhooksRouterDeps?: Partial<WebhooksRouterDeps>;
   processingRouterDeps?: Partial<ProcessingRouterDeps>;
   quotaChecker?: QuotaChecker;
@@ -255,6 +259,8 @@ export function createApp(options: CreateAppOptions): Express {
     })
   );
   app.use("/api/usage", requireAuth, createUsageRouter(options.usageRouterDeps));
+  app.use("/api/analytics", requireAuth, createAnalyticsRouter(options.analyticsRouterDeps));
+  app.use("/api/exports", requireAuth, createExportsRouter(options.exportsRouterDeps));
   app.use(
     "/api/processing",
     requireAuth,
