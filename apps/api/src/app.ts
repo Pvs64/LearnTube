@@ -8,6 +8,7 @@ import {
   type TokenVerifier
 } from "./middleware/auth";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { createQuotaMiddleware, resolveDefaultQuotaChecker, type QuotaChecker } from "./middleware/quota";
 import { requestLogger } from "./middleware/requestLogger";
 import { createChatRouter, type ChatRouterDeps } from "./routes/chat.routes";
 import {
@@ -22,6 +23,10 @@ import {
   type ProcessingRouterDeps
 } from "./routes/processing.routes";
 import { createQuizzesRouter, type QuizzesRouterDeps } from "./routes/quizzes.routes";
+import {
+  createSubscriptionsRouter,
+  type SubscriptionsRouterDeps
+} from "./routes/subscriptions.routes";
 import { createSummariesRouter, type SummariesRouterDeps } from "./routes/summaries.routes";
 import {
   createTranscriptsRouter,
@@ -31,8 +36,11 @@ import {
   createTranslationRouter,
   type TranslationRouterDeps
 } from "./routes/translation.routes";
+import { createUsageRouter, type UsageRouterDeps } from "./routes/usage.routes";
 import { createUsersRouter, type UsersRouterDeps } from "./routes/users.routes";
 import { createVideosRouter, type VideosRouterDeps } from "./routes/videos.routes";
+import { createWebhooksRouter, type WebhooksRouterDeps } from "./routes/webhooks.routes";
+import { createPaymentGateway } from "./services/billing.service";
 import { createLicensedTranscriptProvider } from "./services/licensedTranscript.service";
 import { createJobQueueDispatcher } from "./services/processing.service";
 import { createRagAiProvider } from "./services/ragChat.service";
@@ -57,7 +65,11 @@ export interface CreateAppOptions {
   flashcardsRouterDeps?: Partial<FlashcardsRouterDeps>;
   quizzesRouterDeps?: Partial<QuizzesRouterDeps>;
   libraryRouterDeps?: LibraryRouterDeps;
+  subscriptionsRouterDeps?: Partial<SubscriptionsRouterDeps>;
+  usageRouterDeps?: UsageRouterDeps;
+  webhooksRouterDeps?: Partial<WebhooksRouterDeps>;
   processingRouterDeps?: Partial<ProcessingRouterDeps>;
+  quotaChecker?: QuotaChecker;
 }
 
 export function createApp(options: CreateAppOptions): Express {
@@ -81,8 +93,20 @@ export function createApp(options: CreateAppOptions): Express {
       credentials: true
     })
   );
+
+  // Mount webhooks BEFORE express.json() so Stripe/Razorpay HMAC checks use raw request bytes.
+  app.use(
+    "/api/webhooks",
+    createWebhooksRouter({
+      env: options.env,
+      ...options.webhooksRouterDeps
+    })
+  );
+
   app.use(express.json({ limit: "2mb" }));
   app.use(requestLogger);
+
+  const quotaChecker = resolveDefaultQuotaChecker(options.env.NODE_ENV, options.quotaChecker);
 
   const requireAuth = createRequireAuthMiddleware({
     verifyBearerToken: options.verifyBearerToken ?? createClerkTokenVerifier(options.env),
@@ -129,6 +153,12 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/transcripts",
     requireAuth,
+    (req, res, next) => {
+      if (req.method === "POST") {
+        return createQuotaMiddleware("transcripts", quotaChecker)(req, res, next);
+      }
+      next();
+    },
     createTranscriptsRouter({
       storage,
       licensedProvider,
@@ -149,6 +179,12 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/summaries",
     requireAuth,
+    (req, res, next) => {
+      if (req.method === "POST" && req.path.startsWith("/generate")) {
+        return createQuotaMiddleware("summaries", quotaChecker)(req, res, next);
+      }
+      next();
+    },
     createSummariesRouter({
       studyProvider,
       dispatcher,
@@ -166,6 +202,12 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/chat",
     requireAuth,
+    (req, res, next) => {
+      if (req.method === "POST" && req.path === "/ask") {
+        return createQuotaMiddleware("askAiQuestions", quotaChecker)(req, res, next);
+      }
+      next();
+    },
     createChatRouter({
       ragProvider,
       dispatcher,
@@ -175,6 +217,12 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/flashcards",
     requireAuth,
+    (req, res, next) => {
+      if (req.method === "POST" && req.path.startsWith("/generate")) {
+        return createQuotaMiddleware("flashcardSets", quotaChecker)(req, res, next);
+      }
+      next();
+    },
     createFlashcardsRouter({
       revisionProvider,
       dispatcher,
@@ -184,6 +232,12 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/quizzes",
     requireAuth,
+    (req, res, next) => {
+      if (req.method === "POST" && req.path.startsWith("/generate")) {
+        return createQuotaMiddleware("quizzes", quotaChecker)(req, res, next);
+      }
+      next();
+    },
     createQuizzesRouter({
       revisionProvider,
       dispatcher,
@@ -191,6 +245,16 @@ export function createApp(options: CreateAppOptions): Express {
     })
   );
   app.use("/api/library", requireAuth, createLibraryRouter(options.libraryRouterDeps));
+  app.use(
+    "/api/subscriptions",
+    requireAuth,
+    createSubscriptionsRouter({
+      env: options.env,
+      gateway: options.subscriptionsRouterDeps?.gateway ?? createPaymentGateway(options.env),
+      ...options.subscriptionsRouterDeps
+    })
+  );
+  app.use("/api/usage", requireAuth, createUsageRouter(options.usageRouterDeps));
   app.use(
     "/api/processing",
     requireAuth,
