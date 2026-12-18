@@ -8,6 +8,7 @@ export interface VideoDocument extends Document {
   channelName?: string;
   thumbnailUrl: string;
   isShorts: boolean;
+  lastViewedAt: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -20,7 +21,8 @@ const videoSchema = new Schema<VideoDocument>(
     title: { type: String, required: true, trim: true },
     channelName: { type: String, trim: true },
     thumbnailUrl: { type: String, required: true, trim: true },
-    isShorts: { type: Boolean, default: false }
+    isShorts: { type: Boolean, default: false },
+    lastViewedAt: { type: Date, default: () => new Date(), index: true }
   },
   { timestamps: true, collection: "videos" }
 );

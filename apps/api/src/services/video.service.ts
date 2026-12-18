@@ -43,7 +43,8 @@ export async function upsertUserVideo(
         title: input.title,
         channelName: input.channelName,
         thumbnailUrl,
-        isShorts: input.isShorts ?? false
+        isShorts: input.isShorts ?? false,
+        lastViewedAt: new Date()
       },
       $setOnInsert: {
         ownerId,
