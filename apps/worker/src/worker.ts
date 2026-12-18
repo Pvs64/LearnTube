@@ -7,12 +7,15 @@ import { logger } from "../../api/src/lib/logger";
 import {
   PROCESSING_QUEUE_NAME,
   executeAudioTranscriptionJob,
+  executeEmbeddingGenerationJob,
   executeSummaryGenerationJob,
   executeTranscriptTranslationJob,
   type AudioTranscriptionJobPayload,
+  type EmbeddingGenerationJobPayload,
   type SummaryGenerationJobPayload,
   type TranscriptTranslationJobPayload
 } from "../../api/src/services/processing.service";
+import { createRagAiProvider } from "../../api/src/services/ragChat.service";
 import {
   cleanupAbandonedAudioUploads,
   createTempAudioStorage
@@ -40,10 +43,14 @@ async function startWorker(): Promise<void> {
   const sttProvider = createSpeechToTextProvider(env);
   const languageProvider = createLanguageModelProvider(env);
   const studyProvider = createStudyMaterialAiProvider(env);
+  const ragProvider = createRagAiProvider(env);
   const connection = new IORedis(env.REDIS_URL, { maxRetriesPerRequest: null });
 
   const worker = new Worker<
-    AudioTranscriptionJobPayload | TranscriptTranslationJobPayload | SummaryGenerationJobPayload
+    | AudioTranscriptionJobPayload
+    | TranscriptTranslationJobPayload
+    | SummaryGenerationJobPayload
+    | EmbeddingGenerationJobPayload
   >(
     PROCESSING_QUEUE_NAME,
     async (job) => {
@@ -66,6 +73,10 @@ async function startWorker(): Promise<void> {
       } else if (job.name === "summary_generation") {
         await executeSummaryGenerationJob(job.data as SummaryGenerationJobPayload, {
           studyProvider
+        });
+      } else if (job.name === "embedding_generation") {
+        await executeEmbeddingGenerationJob(job.data as EmbeddingGenerationJobPayload, {
+          ragProvider
         });
       }
     },

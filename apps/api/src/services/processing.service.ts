@@ -20,6 +20,10 @@ import {
   generateAndPersistSummary,
   type StudyMaterialAiProvider
 } from "./studyMaterial.service";
+import {
+  generateEmbeddingsForTranscript,
+  type RagAiProvider
+} from "./ragChat.service";
 import { persistProcessedTranscript } from "./transcriptPipeline.service";
 import {
   transcribeAudioWithChunking,
@@ -58,6 +62,13 @@ export interface SummaryGenerationJobPayload {
   videoId: string;
   depth: SummaryDepth;
   language: OutputLanguage;
+  forceRegenerate?: boolean;
+}
+
+export interface EmbeddingGenerationJobPayload {
+  jobId: string;
+  ownerId: string;
+  videoId: string;
   forceRegenerate?: boolean;
 }
 
@@ -228,10 +239,51 @@ export async function executeSummaryGenerationJob(
   }
 }
 
+export async function executeEmbeddingGenerationJob(
+  payload: EmbeddingGenerationJobPayload,
+  deps: { ragProvider: RagAiProvider }
+): Promise<void> {
+  await ProcessingJobModel.updateOne(
+    { jobId: payload.jobId },
+    {
+      $set: { status: "processing", progressPercent: 5, error: undefined },
+      $inc: { attempts: 1 }
+    }
+  );
+
+  try {
+    await generateEmbeddingsForTranscript({
+      ownerId: payload.ownerId,
+      videoId: payload.videoId,
+      forceRegenerate: payload.forceRegenerate,
+      provider: deps.ragProvider,
+      onProgress: async (percent) => {
+        await ProcessingJobModel.updateOne(
+          { jobId: payload.jobId },
+          { $set: { progressPercent: percent } }
+        );
+      }
+    });
+
+    await ProcessingJobModel.updateOne(
+      { jobId: payload.jobId },
+      { $set: { status: "completed", progressPercent: 100 } }
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Embedding generation failed";
+    await ProcessingJobModel.updateOne(
+      { jobId: payload.jobId },
+      { $set: { status: "failed", error: message } }
+    );
+    throw err;
+  }
+}
+
 export interface JobQueueDispatcher {
   enqueueAudioTranscription(payload: AudioTranscriptionJobPayload): Promise<void>;
   enqueueTranscriptTranslation(payload: TranscriptTranslationJobPayload): Promise<void>;
   enqueueSummaryGeneration(payload: SummaryGenerationJobPayload): Promise<void>;
+  enqueueEmbeddingGeneration(payload: EmbeddingGenerationJobPayload): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -241,11 +293,15 @@ export function createJobQueueDispatcher(options: {
   sttProvider: SpeechToTextProvider;
   languageProvider?: LanguageModelProvider;
   studyProvider?: StudyMaterialAiProvider;
+  ragProvider?: RagAiProvider;
 }): JobQueueDispatcher {
   if (options.env.REDIS_URL && options.env.NODE_ENV !== "test") {
     const connection = new IORedis(options.env.REDIS_URL, { maxRetriesPerRequest: null });
     const queue = new Queue<
-      AudioTranscriptionJobPayload | TranscriptTranslationJobPayload | SummaryGenerationJobPayload
+      | AudioTranscriptionJobPayload
+      | TranscriptTranslationJobPayload
+      | SummaryGenerationJobPayload
+      | EmbeddingGenerationJobPayload
     >(PROCESSING_QUEUE_NAME, { connection });
 
     return {
@@ -269,6 +325,15 @@ export function createJobQueueDispatcher(options: {
       },
       async enqueueSummaryGeneration(payload) {
         await queue.add("summary_generation", payload, {
+          jobId: payload.jobId,
+          attempts: 3,
+          backoff: { type: "exponential", delay: 2000 },
+          removeOnComplete: 100,
+          removeOnFail: 200
+        });
+      },
+      async enqueueEmbeddingGeneration(payload) {
+        await queue.add("embedding_generation", payload, {
           jobId: payload.jobId,
           attempts: 3,
           backoff: { type: "exponential", delay: 2000 },
@@ -320,6 +385,20 @@ export function createJobQueueDispatcher(options: {
       setImmediate(() => {
         void executeSummaryGenerationJob(payload, { studyProvider }).catch((err) => {
           logger.error("In-process summary generation job failed", {
+            jobId: payload.jobId,
+            error: err instanceof Error ? err.message : String(err)
+          });
+        });
+      });
+    },
+    async enqueueEmbeddingGeneration(payload) {
+      if (!options.ragProvider) {
+        throw AppError.badRequest("RAG AI provider is not configured for embedding jobs");
+      }
+      const ragProvider = options.ragProvider;
+      setImmediate(() => {
+        void executeEmbeddingGenerationJob(payload, { ragProvider }).catch((err) => {
+          logger.error("In-process embedding generation job failed", {
             jobId: payload.jobId,
             error: err instanceof Error ? err.message : String(err)
           });
@@ -411,6 +490,18 @@ export async function retryOwnedProcessingJob(
 
     await dispatcher.enqueueSummaryGeneration(
       job.payload as unknown as SummaryGenerationJobPayload
+    );
+    return mapProcessingJobToDto(job);
+  }
+
+  if (job.type === "embedding_generation" && job.payload) {
+    job.status = "queued";
+    job.error = undefined;
+    job.progressPercent = 0;
+    await job.save();
+
+    await dispatcher.enqueueEmbeddingGeneration(
+      job.payload as unknown as EmbeddingGenerationJobPayload
     );
     return mapProcessingJobToDto(job);
   }
