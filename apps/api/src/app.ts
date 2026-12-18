@@ -10,12 +10,17 @@ import {
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
 import { createChatRouter, type ChatRouterDeps } from "./routes/chat.routes";
+import {
+  createFlashcardsRouter,
+  type FlashcardsRouterDeps
+} from "./routes/flashcards.routes";
 import { createHealthRouter } from "./routes/health.routes";
 import { createNotesRouter, type NotesRouterDeps } from "./routes/notes.routes";
 import {
   createProcessingRouter,
   type ProcessingRouterDeps
 } from "./routes/processing.routes";
+import { createQuizzesRouter, type QuizzesRouterDeps } from "./routes/quizzes.routes";
 import { createSummariesRouter, type SummariesRouterDeps } from "./routes/summaries.routes";
 import {
   createTranscriptsRouter,
@@ -30,6 +35,7 @@ import { createVideosRouter, type VideosRouterDeps } from "./routes/videos.route
 import { createLicensedTranscriptProvider } from "./services/licensedTranscript.service";
 import { createJobQueueDispatcher } from "./services/processing.service";
 import { createRagAiProvider } from "./services/ragChat.service";
+import { createRevisionAiProvider } from "./services/revision.service";
 import { createTempAudioStorage } from "./services/storage.service";
 import { createStudyMaterialAiProvider } from "./services/studyMaterial.service";
 import { createSpeechToTextProvider } from "./services/transcription.service";
@@ -47,6 +53,8 @@ export interface CreateAppOptions {
   summariesRouterDeps?: Partial<SummariesRouterDeps>;
   notesRouterDeps?: Partial<NotesRouterDeps>;
   chatRouterDeps?: Partial<ChatRouterDeps>;
+  flashcardsRouterDeps?: Partial<FlashcardsRouterDeps>;
+  quizzesRouterDeps?: Partial<QuizzesRouterDeps>;
   processingRouterDeps?: Partial<ProcessingRouterDeps>;
 }
 
@@ -91,11 +99,17 @@ export function createApp(options: CreateAppOptions): Express {
     options.notesRouterDeps?.studyProvider ??
     createStudyMaterialAiProvider(options.env);
   const ragProvider = options.chatRouterDeps?.ragProvider ?? createRagAiProvider(options.env);
+  const revisionProvider =
+    options.flashcardsRouterDeps?.revisionProvider ??
+    options.quizzesRouterDeps?.revisionProvider ??
+    createRevisionAiProvider(options.env);
   const dispatcher =
     options.transcriptsRouterDeps?.dispatcher ??
     options.translationRouterDeps?.dispatcher ??
     options.summariesRouterDeps?.dispatcher ??
     options.chatRouterDeps?.dispatcher ??
+    options.flashcardsRouterDeps?.dispatcher ??
+    options.quizzesRouterDeps?.dispatcher ??
     options.processingRouterDeps?.dispatcher ??
     createJobQueueDispatcher({
       env: options.env,
@@ -103,7 +117,8 @@ export function createApp(options: CreateAppOptions): Express {
       sttProvider,
       languageProvider,
       studyProvider,
-      ragProvider
+      ragProvider,
+      revisionProvider
     });
 
   app.use("/api/health", createHealthRouter());
@@ -153,6 +168,24 @@ export function createApp(options: CreateAppOptions): Express {
       ragProvider,
       dispatcher,
       ...options.chatRouterDeps
+    })
+  );
+  app.use(
+    "/api/flashcards",
+    requireAuth,
+    createFlashcardsRouter({
+      revisionProvider,
+      dispatcher,
+      ...options.flashcardsRouterDeps
+    })
+  );
+  app.use(
+    "/api/quizzes",
+    requireAuth,
+    createQuizzesRouter({
+      revisionProvider,
+      dispatcher,
+      ...options.quizzesRouterDeps
     })
   );
   app.use(
