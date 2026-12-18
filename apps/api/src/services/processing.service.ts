@@ -3,6 +3,7 @@ import type {
   OutputLanguage,
   ProcessingJobDto,
   ProcessingJobType,
+  QuizDifficultyFilter,
   SummaryDepth
 } from "@learntube/shared";
 import { Queue } from "bullmq";
@@ -20,6 +21,11 @@ import {
   generateAndPersistSummary,
   type StudyMaterialAiProvider
 } from "./studyMaterial.service";
+import {
+  generateAndPersistFlashcards,
+  generateAndPersistQuiz,
+  type RevisionAiProvider
+} from "./revision.service";
 import {
   generateEmbeddingsForTranscript,
   type RagAiProvider
@@ -69,6 +75,27 @@ export interface EmbeddingGenerationJobPayload {
   jobId: string;
   ownerId: string;
   videoId: string;
+  forceRegenerate?: boolean;
+}
+
+export interface FlashcardGenerationJobPayload {
+  jobId: string;
+  ownerId: string;
+  videoId: string;
+  language: OutputLanguage;
+  count: number;
+  difficulty: QuizDifficultyFilter;
+  forceRegenerate?: boolean;
+}
+
+export interface QuizGenerationJobPayload {
+  jobId: string;
+  ownerId: string;
+  videoId: string;
+  language: OutputLanguage;
+  questionCount: number;
+  difficulty: QuizDifficultyFilter;
+  topicFilter?: string;
   forceRegenerate?: boolean;
 }
 
@@ -279,11 +306,92 @@ export async function executeEmbeddingGenerationJob(
   }
 }
 
+export async function executeFlashcardGenerationJob(
+  payload: FlashcardGenerationJobPayload,
+  deps: { revisionProvider: RevisionAiProvider }
+): Promise<void> {
+  await ProcessingJobModel.updateOne(
+    { jobId: payload.jobId },
+    {
+      $set: { status: "processing", progressPercent: 10, error: undefined },
+      $inc: { attempts: 1 }
+    }
+  );
+
+  try {
+    await generateAndPersistFlashcards({
+      ownerId: payload.ownerId,
+      input: {
+        videoId: payload.videoId,
+        language: payload.language,
+        count: payload.count,
+        difficulty: payload.difficulty,
+        forceRegenerate: payload.forceRegenerate ?? false
+      },
+      provider: deps.revisionProvider
+    });
+
+    await ProcessingJobModel.updateOne(
+      { jobId: payload.jobId },
+      { $set: { status: "completed", progressPercent: 100 } }
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Flashcard generation failed";
+    await ProcessingJobModel.updateOne(
+      { jobId: payload.jobId },
+      { $set: { status: "failed", error: message } }
+    );
+    throw err;
+  }
+}
+
+export async function executeQuizGenerationJob(
+  payload: QuizGenerationJobPayload,
+  deps: { revisionProvider: RevisionAiProvider }
+): Promise<void> {
+  await ProcessingJobModel.updateOne(
+    { jobId: payload.jobId },
+    {
+      $set: { status: "processing", progressPercent: 10, error: undefined },
+      $inc: { attempts: 1 }
+    }
+  );
+
+  try {
+    await generateAndPersistQuiz({
+      ownerId: payload.ownerId,
+      input: {
+        videoId: payload.videoId,
+        language: payload.language,
+        questionCount: payload.questionCount,
+        difficulty: payload.difficulty,
+        topicFilter: payload.topicFilter,
+        forceRegenerate: payload.forceRegenerate ?? false
+      },
+      provider: deps.revisionProvider
+    });
+
+    await ProcessingJobModel.updateOne(
+      { jobId: payload.jobId },
+      { $set: { status: "completed", progressPercent: 100 } }
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Quiz generation failed";
+    await ProcessingJobModel.updateOne(
+      { jobId: payload.jobId },
+      { $set: { status: "failed", error: message } }
+    );
+    throw err;
+  }
+}
+
 export interface JobQueueDispatcher {
   enqueueAudioTranscription(payload: AudioTranscriptionJobPayload): Promise<void>;
   enqueueTranscriptTranslation(payload: TranscriptTranslationJobPayload): Promise<void>;
   enqueueSummaryGeneration(payload: SummaryGenerationJobPayload): Promise<void>;
   enqueueEmbeddingGeneration(payload: EmbeddingGenerationJobPayload): Promise<void>;
+  enqueueFlashcardGeneration(payload: FlashcardGenerationJobPayload): Promise<void>;
+  enqueueQuizGeneration(payload: QuizGenerationJobPayload): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -294,6 +402,7 @@ export function createJobQueueDispatcher(options: {
   languageProvider?: LanguageModelProvider;
   studyProvider?: StudyMaterialAiProvider;
   ragProvider?: RagAiProvider;
+  revisionProvider?: RevisionAiProvider;
 }): JobQueueDispatcher {
   if (options.env.REDIS_URL && options.env.NODE_ENV !== "test") {
     const connection = new IORedis(options.env.REDIS_URL, { maxRetriesPerRequest: null });
@@ -302,6 +411,8 @@ export function createJobQueueDispatcher(options: {
       | TranscriptTranslationJobPayload
       | SummaryGenerationJobPayload
       | EmbeddingGenerationJobPayload
+      | FlashcardGenerationJobPayload
+      | QuizGenerationJobPayload
     >(PROCESSING_QUEUE_NAME, { connection });
 
     return {
@@ -334,6 +445,24 @@ export function createJobQueueDispatcher(options: {
       },
       async enqueueEmbeddingGeneration(payload) {
         await queue.add("embedding_generation", payload, {
+          jobId: payload.jobId,
+          attempts: 3,
+          backoff: { type: "exponential", delay: 2000 },
+          removeOnComplete: 100,
+          removeOnFail: 200
+        });
+      },
+      async enqueueFlashcardGeneration(payload) {
+        await queue.add("flashcard_generation", payload, {
+          jobId: payload.jobId,
+          attempts: 3,
+          backoff: { type: "exponential", delay: 2000 },
+          removeOnComplete: 100,
+          removeOnFail: 200
+        });
+      },
+      async enqueueQuizGeneration(payload) {
+        await queue.add("quiz_generation", payload, {
           jobId: payload.jobId,
           attempts: 3,
           backoff: { type: "exponential", delay: 2000 },
@@ -399,6 +528,34 @@ export function createJobQueueDispatcher(options: {
       setImmediate(() => {
         void executeEmbeddingGenerationJob(payload, { ragProvider }).catch((err) => {
           logger.error("In-process embedding generation job failed", {
+            jobId: payload.jobId,
+            error: err instanceof Error ? err.message : String(err)
+          });
+        });
+      });
+    },
+    async enqueueFlashcardGeneration(payload) {
+      if (!options.revisionProvider) {
+        throw AppError.badRequest("Revision AI provider is not configured for flashcard jobs");
+      }
+      const revisionProvider = options.revisionProvider;
+      setImmediate(() => {
+        void executeFlashcardGenerationJob(payload, { revisionProvider }).catch((err) => {
+          logger.error("In-process flashcard generation job failed", {
+            jobId: payload.jobId,
+            error: err instanceof Error ? err.message : String(err)
+          });
+        });
+      });
+    },
+    async enqueueQuizGeneration(payload) {
+      if (!options.revisionProvider) {
+        throw AppError.badRequest("Revision AI provider is not configured for quiz jobs");
+      }
+      const revisionProvider = options.revisionProvider;
+      setImmediate(() => {
+        void executeQuizGenerationJob(payload, { revisionProvider }).catch((err) => {
+          logger.error("In-process quiz generation job failed", {
             jobId: payload.jobId,
             error: err instanceof Error ? err.message : String(err)
           });
@@ -503,6 +660,28 @@ export async function retryOwnedProcessingJob(
     await dispatcher.enqueueEmbeddingGeneration(
       job.payload as unknown as EmbeddingGenerationJobPayload
     );
+    return mapProcessingJobToDto(job);
+  }
+
+  if (job.type === "flashcard_generation" && job.payload) {
+    job.status = "queued";
+    job.error = undefined;
+    job.progressPercent = 0;
+    await job.save();
+
+    await dispatcher.enqueueFlashcardGeneration(
+      job.payload as unknown as FlashcardGenerationJobPayload
+    );
+    return mapProcessingJobToDto(job);
+  }
+
+  if (job.type === "quiz_generation" && job.payload) {
+    job.status = "queued";
+    job.error = undefined;
+    job.progressPercent = 0;
+    await job.save();
+
+    await dispatcher.enqueueQuizGeneration(job.payload as unknown as QuizGenerationJobPayload);
     return mapProcessingJobToDto(job);
   }
 
