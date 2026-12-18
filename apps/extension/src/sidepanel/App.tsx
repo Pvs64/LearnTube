@@ -9,8 +9,8 @@ import { ExtensionAuthProvider, useAuthSession } from "./context/AuthContext";
 import { useActiveVideoSync } from "./hooks/useActiveVideoSync";
 import { useExtensionStore } from "./store/useExtensionStore";
 import { AskAiTab } from "./tabs/AskAiTab";
-import { FeatureTabView } from "./tabs/FeatureTabView";
 import { FlashcardsTab } from "./tabs/FlashcardsTab";
+import { LibraryTab } from "./tabs/LibraryTab";
 import { NotesTab } from "./tabs/NotesTab";
 import { OverviewTab } from "./tabs/OverviewTab";
 import { QuizTab } from "./tabs/QuizTab";
@@ -106,12 +106,7 @@ function SidePanelShell(): React.JSX.Element {
             ) : activeTab === "quiz" ? (
               <QuizTab video={activeVideo} />
             ) : (
-              <FeatureTabView
-                tabId={activeTab}
-                video={activeVideo}
-                outputLanguage={outputLanguage}
-                onBackToOverview={() => setActiveTab("overview")}
-              />
+              <LibraryTab video={activeVideo} />
             )}
           </>
         )}
