@@ -5,19 +5,26 @@ import type {
   AskQuestionInput,
   ChatMessageDto,
   ConversationDto,
+  CreateFolderInput,
   FetchLicensedTranscriptInput,
   FlashcardDto,
   FlashcardSetDto,
+  FolderDto,
   GenerateFlashcardsInput,
   GenerateNotesInput,
   GenerateQuizInput,
   GenerateSummaryInput,
   IndexEmbeddingsInput,
+  LibraryItemDto,
+  LibraryItemKind,
+  LibraryWorkspaceDto,
   NotesDto,
   OutputLanguage,
   ProcessingJobDto,
   QuizAttemptDto,
   QuizDto,
+  RecentVideoDto,
+  SaveLibraryItemInput,
   SubmitQuizInput,
   SummaryDepth,
   SummaryDto,
@@ -28,6 +35,7 @@ import type {
   TranslateTranscriptInput,
   TranslationDto,
   UpdateFlashcardInput,
+  UpdateFolderInput,
   UpdateNotesInput,
   UpdatePreferencesInput,
   UploadTextTranscriptInput,
@@ -347,5 +355,62 @@ export class LearnTubeApiClient {
 
   listQuizAttempts(videoId: string): Promise<QuizAttemptDto[]> {
     return this.request(`/api/quizzes/${encodeURIComponent(videoId)}/attempts`);
+  }
+
+  getLibraryWorkspace(filters?: {
+    q?: string;
+    folderId?: string;
+    kind?: LibraryItemKind;
+  }): Promise<LibraryWorkspaceDto> {
+    const params = new URLSearchParams();
+    if (filters?.q) params.set("q", filters.q);
+    if (filters?.folderId) params.set("folderId", filters.folderId);
+    if (filters?.kind) params.set("kind", filters.kind);
+    const qs = params.toString();
+    return this.request(`/api/library${qs ? `?${qs}` : ""}`);
+  }
+
+  listRecentVideos(): Promise<RecentVideoDto[]> {
+    return this.request("/api/library/recent");
+  }
+
+  createFolder(input: CreateFolderInput): Promise<FolderDto> {
+    return this.request("/api/library/folders", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  updateFolder(folderId: string, input: UpdateFolderInput): Promise<FolderDto> {
+    return this.request(`/api/library/folders/${encodeURIComponent(folderId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(input)
+    });
+  }
+
+  deleteFolder(folderId: string): Promise<{ deleted: true; id: string }> {
+    return this.request(`/api/library/folders/${encodeURIComponent(folderId)}`, {
+      method: "DELETE"
+    });
+  }
+
+  saveLibraryItem(input: SaveLibraryItemInput): Promise<LibraryItemDto> {
+    return this.request("/api/library/items", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  moveLibraryItem(itemId: string, folderId: string | null): Promise<LibraryItemDto> {
+    return this.request(`/api/library/items/${encodeURIComponent(itemId)}/move`, {
+      method: "PATCH",
+      body: JSON.stringify({ folderId })
+    });
+  }
+
+  deleteLibraryItem(itemId: string): Promise<{ deleted: true; id: string }> {
+    return this.request(`/api/library/items/${encodeURIComponent(itemId)}`, {
+      method: "DELETE"
+    });
   }
 }
