@@ -31,7 +31,8 @@ LearnTube AI is a Chrome Extension and AI learning platform designed to transfor
 - **Phase 3 — Transcript Acquisition and Processing Engine**: Completed (`apps/worker` BullMQ + Redis worker, Route A text/SRT/VTT & chunked audio transcription, Route B licensed transcript provider normalization, S3/local temp audio deletion & retention cleanup, topic-aware chunking, search, and interactive `TranscriptTab` with YouTube timestamp seek).
 - **Phase 4 — English and Hinglish Language Engine**: Completed (3-representation transcript storage: Original, Normalized, and Translated; Roman-script Hinglish & English translation preserving technical terms & timestamps; selection translation; BullMQ `transcript_translation` job; and 6-category evaluation dataset tests).
 - **Phase 5 — AI Summary and Notes Engine**: Completed (hierarchical long-video summarization, Quick/Standard/Detailed/Topic-wise/Chapter-wise summaries, structured notes with definitions, formulas, examples, exam notes, section-targeted note generation, Markdown editing, save toggles, and interactive `SummaryTab` & `NotesTab`).
-- **Next Milestone**: **Phase 6 — Ask AI and RAG** (chunk embeddings, hybrid semantic + keyword retrieval, transcript-grounded Q&A with timestamp citations, and out-of-scope disclosure).
+- **Phase 6 — Ask AI and RAG**: Completed (OpenAI embeddings on `transcriptChunks`, hybrid semantic + keyword retrieval, transcript-grounded Q&A with clickable timestamp citations, out-of-video-scope disclosure, Simple/Detailed/Examples modes, English/Hinglish answers, conversation history, BullMQ `embedding_generation` job, and interactive `AskAiTab`).
+- **Next Milestone**: **Phase 7 — Flashcards and Quiz Engine** (automatic flashcards with flip/known/favorite/shuffle + MCQ quizzes with topic/difficulty selection, explanations, scoring, and weak-topic identification).
 
 ## Local Development
 
