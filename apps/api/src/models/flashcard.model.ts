@@ -13,6 +13,11 @@ export interface FlashcardDocument extends Document {
   status: FlashcardKnownStatus;
   isFavorite: boolean;
   sourceTimestampSeconds?: number;
+  easeFactor: number;
+  intervalDays: number;
+  repetitions: number;
+  nextReviewAt: Date;
+  lastReviewedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -42,7 +47,12 @@ const flashcardSchema = new Schema<FlashcardDocument>(
       default: "unseen"
     },
     isFavorite: { type: Boolean, default: false },
-    sourceTimestampSeconds: { type: Number }
+    sourceTimestampSeconds: { type: Number },
+    easeFactor: { type: Number, default: 2.5 },
+    intervalDays: { type: Number, default: 0 },
+    repetitions: { type: Number, default: 0 },
+    nextReviewAt: { type: Date, default: () => new Date(), index: true },
+    lastReviewedAt: { type: Date }
   },
   { timestamps: true, collection: "flashcards" }
 );
