@@ -2,6 +2,7 @@ import type { ApiErrorResponse } from "@learntube/shared";
 import type { NextFunction, Request, Response } from "express";
 import { AppError } from "../lib/errors";
 import { logger } from "../lib/logger";
+import { captureExceptionWithSentry } from "../lib/sentry";
 
 export function notFoundHandler(req: Request, _res: Response, next: NextFunction): void {
   next(AppError.notFound(`Route ${req.method} ${req.originalUrl} not found`));
@@ -26,6 +27,11 @@ export function errorHandler(
   }
 
   const message = err instanceof Error ? err.message : "Unexpected internal server error";
+  captureExceptionWithSentry(err, {
+    method: req.method,
+    path: req.originalUrl,
+    userId: req.auth?.userId
+  });
   logger.error("Unhandled API error", {
     method: req.method,
     path: req.originalUrl,

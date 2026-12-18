@@ -34,7 +34,11 @@ const envSchema = z.object({
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   RAZORPAY_PLAN_MONTHLY: z.string().optional(),
-  RAZORPAY_PLAN_ANNUAL: z.string().optional()
+  RAZORPAY_PLAN_ANNUAL: z.string().optional(),
+
+  // Phase 11: Monitoring (Sentry)
+  SENTRY_DSN: z.string().optional(),
+  SENTRY_ENVIRONMENT: z.string().optional()
 });
 
 export type ApiEnv = z.infer<typeof envSchema> & {

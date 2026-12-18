@@ -31,6 +31,7 @@ import {
   getOwnedTranscriptByVideoId,
   persistProcessedTranscript
 } from "../services/transcriptPipeline.service";
+import { validateAudioMagicBytes } from "../services/transcription.service";
 import { upsertUserVideo } from "../services/video.service";
 
 export interface TranscriptsRouterDeps {
@@ -184,6 +185,11 @@ export function createTranscriptsRouter(deps: TranscriptsRouterDeps): Router {
         }
         if (!SUPPORTED_MIME_SET.has(file.mimetype)) {
           throw AppError.badRequest(`Unsupported audio MIME type: ${file.mimetype}`);
+        }
+        if (!validateAudioMagicBytes(file.buffer)) {
+          throw AppError.badRequest(
+            "Uploaded file signature does not match a valid supported audio format"
+          );
         }
 
         const body = req.body as Record<string, unknown>;

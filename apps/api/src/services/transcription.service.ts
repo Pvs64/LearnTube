@@ -96,6 +96,49 @@ export function createSpeechToTextProvider(env: ApiEnv): SpeechToTextProvider {
 }
 
 /**
+ * Validates raw uploaded audio buffer magic bytes against known audio/container signatures
+ * (MP3/ID3, WAV/RIFF, OGG, MP4/M4A ftyp, WebM/EBML) to block disguised executables/text.
+ */
+export function validateAudioMagicBytes(buffer: Buffer): boolean {
+  if (buffer.length < 12) return false;
+
+  // ID3 tag (MP3) or MPEG frame sync (0xFF 0xFB / 0xFF 0xF3 / 0xFF 0xF2)
+  if (
+    (buffer[0] === 0x49 && buffer[1] === 0x44 && buffer[2] === 0x33) ||
+    (buffer[0] === 0xff && ((buffer[1] ?? 0) & 0xe0) === 0xe0)
+  ) {
+    return true;
+  }
+  // RIFF....WAVE
+  if (
+    buffer[0] === 0x52 &&
+    buffer[1] === 0x49 &&
+    buffer[2] === 0x46 &&
+    buffer[3] === 0x46 &&
+    buffer[8] === 0x57 &&
+    buffer[9] === 0x41 &&
+    buffer[10] === 0x56 &&
+    buffer[11] === 0x45
+  ) {
+    return true;
+  }
+  // OggS
+  if (buffer[0] === 0x4f && buffer[1] === 0x67 && buffer[2] === 0x67 && buffer[3] === 0x53) {
+    return true;
+  }
+  // ISO BMFF / MP4 / M4A ("ftyp" at offset 4)
+  if (buffer[4] === 0x66 && buffer[5] === 0x74 && buffer[6] === 0x79 && buffer[7] === 0x70) {
+    return true;
+  }
+  // EBML / WebM / Matroska (0x1A 0x45 0xDF 0xA3)
+  if (buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3) {
+    return true;
+  }
+
+  return false;
+}
+
+/**
  * Splits a large raw audio buffer into sequential byte slices bounded by `maxChunkBytes`.
  */
 export function splitAudioBufferIntoChunks(

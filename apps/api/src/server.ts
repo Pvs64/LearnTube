@@ -2,9 +2,11 @@ import { createApp } from "./app";
 import { parseApiEnv } from "./config/env";
 import { connectToDatabase, disconnectFromDatabase } from "./db/connection";
 import { logger } from "./lib/logger";
+import { captureExceptionWithSentry, initSentry } from "./lib/sentry";
 
 async function startServer(): Promise<void> {
   const env = parseApiEnv();
+  initSentry(env, "api");
   await connectToDatabase(env.MONGODB_URI);
 
   const app = createApp({ env });
@@ -28,6 +30,7 @@ async function startServer(): Promise<void> {
 }
 
 startServer().catch((err) => {
+  captureExceptionWithSentry(err);
   logger.error("Failed to start LearnTube API server", {
     message: err instanceof Error ? err.message : String(err)
   });
