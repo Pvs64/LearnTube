@@ -35,7 +35,8 @@ LearnTube AI is a Chrome Extension and AI learning platform designed to transfor
 - **Phase 7 — Flashcards and Quiz Engine**: Completed (active-recall flashcards with topic/difficulty, flip, known/unknown, favorite, shuffle, and save + MCQ quizzes with configurable count/topic/difficulty, explanations, scoring, attempt history, weak-topic identification, BullMQ jobs, and interactive `FlashcardsTab` & `QuizTab`).
 - **Phase 8 — Learning Library and History**: Completed (`folders` & `libraryItems` models, folder CRUD, search & kind/folder filtering, recently viewed videos with readiness badges, cascading video deletion, session resume, and interactive `LibraryTab` completing all 8 extension tabs).
 - **Phase 9 — Monetization and Subscription System**: Completed (Free vs Monthly/Annual Pro quotas, server-side `enforceFeatureQuota` middleware, Stripe & Razorpay checkout sessions, timing-safe HMAC-verified `/api/webhooks/stripe` & `/api/webhooks/razorpay`, `billingTransactions` & `auditEvents`, cancel/downgrade/expiry flows, and quota/upgrade UI in extension `SettingsPanel` & `apps/web`).
-- **Next Milestone**: **Phase 10 — Analytics, Export, and Advanced Learning Features** (learning analytics, weak topics & streaks, PDF/Markdown/JSON export, spaced repetition, and revision reminders).
+- **Phase 10 — Analytics, Export, and Advanced Learning Features**: Completed (learning analytics dashboard, study streaks, weekly activity, weak topics & recommendations, SM-2 spaced repetition review, configurable learning goals, and downloadable exports: PDF notes, TXT/SRT/VTT/JSON transcripts, CSV/MD/JSON flashcards, and MD/JSON quizzes).
+- **Next Milestone**: **Phase 11 — Testing, Security, and Optimization** (rate limiting, Sentry monitoring, security hardening, cost/performance optimization, and end-to-end verification) followed by **Phase 12 — Chrome Web Store Launch**.
 
 ## Local Development
 

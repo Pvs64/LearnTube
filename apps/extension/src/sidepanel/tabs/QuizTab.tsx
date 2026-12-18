@@ -11,6 +11,7 @@ import {
   Award,
   CheckCircle2,
   Clock,
+  Download,
   HelpCircle,
   Loader2,
   RefreshCw,
@@ -21,6 +22,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { triggerMaterialExportDownload } from "../../lib/downloadExport";
 import { useAuthSession } from "../context/AuthContext";
 import { useExtensionStore } from "../store/useExtensionStore";
 
@@ -237,6 +239,25 @@ export function QuizTab({ video }: QuizTabProps): React.JSX.Element {
                 <Sparkles className="h-3.5 w-3.5" />
               )}
               {quiz ? "Generate New Quiz" : "Generate Quiz"}
+            </Button>
+          )}
+
+          {quiz && apiClient && isSignedIn && (
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
+              onClick={() =>
+                void triggerMaterialExportDownload(apiClient, {
+                  videoId: video.videoId,
+                  kind: "quiz",
+                  format: "md",
+                  lang: outputLanguage
+                }).catch(() => {})
+              }
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export Quiz (Markdown)
             </Button>
           )}
 

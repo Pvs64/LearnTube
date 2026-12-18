@@ -9,6 +9,12 @@ export interface UserDocument extends Document {
     outputLanguage: "english" | "hinglish";
     theme: "dark" | "light";
   };
+  learningGoals: {
+    dailyVideosTarget: number;
+    dailyCardsTarget: number;
+    weeklyQuizzesTarget: number;
+    remindersEnabled: boolean;
+  };
   createdAt: Date;
   updatedAt: Date;
 }
@@ -30,6 +36,12 @@ const userSchema = new Schema<UserDocument>(
         enum: ["dark", "light"],
         default: "dark"
       }
+    },
+    learningGoals: {
+      dailyVideosTarget: { type: Number, default: 2 },
+      dailyCardsTarget: { type: Number, default: 20 },
+      weeklyQuizzesTarget: { type: Number, default: 5 },
+      remindersEnabled: { type: Boolean, default: true }
     }
   },
   { timestamps: true, collection: "users" }

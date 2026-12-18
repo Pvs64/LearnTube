@@ -9,6 +9,8 @@ import type {
   ConversationDto,
   CreateCheckoutInput,
   CreateFolderInput,
+  ExportFormat,
+  ExportKind,
   FetchLicensedTranscriptInput,
   FlashcardDto,
   FlashcardSetDto,
@@ -18,6 +20,8 @@ import type {
   GenerateQuizInput,
   GenerateSummaryInput,
   IndexEmbeddingsInput,
+  LearningAnalyticsDto,
+  LearningGoalsDto,
   LibraryItemDto,
   LibraryItemKind,
   LibraryWorkspaceDto,
@@ -27,6 +31,7 @@ import type {
   QuizAttemptDto,
   QuizDto,
   RecentVideoDto,
+  ReviewRating,
   SaveLibraryItemInput,
   SubmitQuizInput,
   SubscriptionStatusDto,
@@ -40,6 +45,7 @@ import type {
   TranslationDto,
   UpdateFlashcardInput,
   UpdateFolderInput,
+  UpdateLearningGoalsInput,
   UpdateNotesInput,
   UpdatePreferencesInput,
   UploadTextTranscriptInput,
@@ -448,5 +454,62 @@ export class LearnTubeApiClient {
 
   getUsageSummary(): Promise<UsageSummaryDto> {
     return this.request("/api/usage");
+  }
+
+  getLearningAnalytics(): Promise<LearningAnalyticsDto> {
+    return this.request("/api/analytics");
+  }
+
+  reviewSpacedRepetitionCard(
+    cardId: string,
+    rating: ReviewRating
+  ): Promise<{ card: FlashcardDto; nextReviewAt: string; intervalDays: number }> {
+    return this.request(`/api/analytics/spaced-repetition/${encodeURIComponent(cardId)}/review`, {
+      method: "POST",
+      body: JSON.stringify({ rating })
+    });
+  }
+
+  updateLearningGoals(input: UpdateLearningGoalsInput): Promise<LearningGoalsDto> {
+    return this.request("/api/analytics/goals", {
+      method: "PATCH",
+      body: JSON.stringify(input)
+    });
+  }
+
+  async downloadExport(options: {
+    videoId: string;
+    kind: ExportKind;
+    format: ExportFormat;
+    lang: OutputLanguage;
+  }): Promise<{ blob: Blob; fileName: string }> {
+    const token = await this.getToken();
+    const headers = new Headers();
+    if (token) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    const qs = new URLSearchParams({
+      kind: options.kind,
+      format: options.format,
+      lang: options.lang
+    }).toString();
+
+    const response = await fetch(
+      `${this.baseUrl}/api/exports/${encodeURIComponent(options.videoId)}?${qs}`,
+      { headers }
+    );
+    if (!response.ok) {
+      throw new ApiClientError(
+        response.status,
+        "EXPORT_ERROR",
+        `Export failed with status ${response.status}`
+      );
+    }
+
+    const disposition = response.headers.get("content-disposition") ?? "";
+    const match = /filename="([^"]+)"/.exec(disposition);
+    const fileName = match?.[1] ?? `${options.videoId}-${options.kind}.${options.format}`;
+    const blob = await response.blob();
+    return { blob, fileName };
   }
 }
