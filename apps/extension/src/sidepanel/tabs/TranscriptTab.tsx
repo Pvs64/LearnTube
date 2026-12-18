@@ -17,6 +17,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Download,
   FileAudio,
   FileText,
   Globe,
@@ -31,6 +32,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { triggerMaterialExportDownload } from "../../lib/downloadExport";
 import { useAuthSession } from "../context/AuthContext";
 import { useExtensionStore } from "../store/useExtensionStore";
 
@@ -636,6 +638,24 @@ export function TranscriptTab({ video }: TranscriptTabProps): React.JSX.Element 
                 <Languages className="h-3.5 w-3.5" />
                 Selection
               </button>
+              {apiClient && isSignedIn && (
+                <button
+                  type="button"
+                  title="Export transcript as SRT"
+                  onClick={() =>
+                    void triggerMaterialExportDownload(apiClient, {
+                      videoId: video.videoId,
+                      kind: "transcript",
+                      format: "srt",
+                      lang: outputLanguage
+                    }).catch(() => {})
+                  }
+                  className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1.5 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  SRT
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setTranscriptForVideo(video.videoId, null)}

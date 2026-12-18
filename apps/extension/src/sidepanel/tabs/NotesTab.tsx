@@ -12,6 +12,7 @@ import {
   Check,
   Clock,
   Copy,
+  Download,
   Edit3,
   Loader2,
   RefreshCw,
@@ -22,6 +23,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { triggerMaterialExportDownload } from "../../lib/downloadExport";
 import { useAuthSession } from "../context/AuthContext";
 import { useExtensionStore } from "../store/useExtensionStore";
 
@@ -281,6 +283,26 @@ export function NotesTab({ video }: NotesTabProps): React.JSX.Element {
                     onClick={() => void handleToggleSave()}
                   >
                     <Bookmark className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    title="Export notes as PDF"
+                    onClick={() => {
+                      if (apiClient && video) {
+                        void triggerMaterialExportDownload(apiClient, {
+                          videoId: video.videoId,
+                          kind: "notes",
+                          format: "pdf",
+                          lang: outputLanguage
+                        }).catch((err) =>
+                          setErrorMessage(err instanceof Error ? err.message : "Export failed")
+                        );
+                      }
+                    }}
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    PDF
                   </Button>
                 </>
               )}

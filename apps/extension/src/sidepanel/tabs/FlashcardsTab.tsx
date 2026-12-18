@@ -14,6 +14,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Download,
   HelpCircle,
   Layers,
   Loader2,
@@ -26,6 +27,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge } from "../../components/ui/badge";
 import { Button } from "../../components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../../components/ui/card";
+import { triggerMaterialExportDownload } from "../../lib/downloadExport";
 import { useAuthSession } from "../context/AuthContext";
 import { useExtensionStore } from "../store/useExtensionStore";
 
@@ -274,6 +276,23 @@ export function FlashcardsTab({ video }: FlashcardsTabProps): React.JSX.Element 
                   onClick={() => void handleToggleSaveSet()}
                 >
                   <Bookmark className="h-3.5 w-3.5" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  title="Export flashcards CSV"
+                  onClick={() => {
+                    if (apiClient && video) {
+                      void triggerMaterialExportDownload(apiClient, {
+                        videoId: video.videoId,
+                        kind: "flashcards",
+                        format: "csv",
+                        lang: outputLanguage
+                      }).catch(() => {});
+                    }
+                  }}
+                >
+                  <Download className="h-3.5 w-3.5" />
                 </Button>
               </>
             )}
