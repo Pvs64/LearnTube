@@ -34,7 +34,8 @@ LearnTube AI is a Chrome Extension and AI learning platform designed to transfor
 - **Phase 6 — Ask AI and RAG**: Completed (OpenAI embeddings on `transcriptChunks`, hybrid semantic + keyword retrieval, transcript-grounded Q&A with clickable timestamp citations, out-of-video-scope disclosure, Simple/Detailed/Examples modes, English/Hinglish answers, conversation history, BullMQ `embedding_generation` job, and interactive `AskAiTab`).
 - **Phase 7 — Flashcards and Quiz Engine**: Completed (active-recall flashcards with topic/difficulty, flip, known/unknown, favorite, shuffle, and save + MCQ quizzes with configurable count/topic/difficulty, explanations, scoring, attempt history, weak-topic identification, BullMQ jobs, and interactive `FlashcardsTab` & `QuizTab`).
 - **Phase 8 — Learning Library and History**: Completed (`folders` & `libraryItems` models, folder CRUD, search & kind/folder filtering, recently viewed videos with readiness badges, cascading video deletion, session resume, and interactive `LibraryTab` completing all 8 extension tabs).
-- **Next Milestone**: **Phase 9 — Monetization and Subscription System** (Free/Pro quotas, Razorpay/Stripe checkout sessions, verified webhooks, server-side usage enforcement, billing history, and upgrade/cancel flows).
+- **Phase 9 — Monetization and Subscription System**: Completed (Free vs Monthly/Annual Pro quotas, server-side `enforceFeatureQuota` middleware, Stripe & Razorpay checkout sessions, timing-safe HMAC-verified `/api/webhooks/stripe` & `/api/webhooks/razorpay`, `billingTransactions` & `auditEvents`, cancel/downgrade/expiry flows, and quota/upgrade UI in extension `SettingsPanel` & `apps/web`).
+- **Next Milestone**: **Phase 10 — Analytics, Export, and Advanced Learning Features** (learning analytics, weak topics & streaks, PDF/Markdown/JSON export, spaced repetition, and revision reminders).
 
 ## Local Development
 

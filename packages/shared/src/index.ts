@@ -8,3 +8,4 @@ export * from "./studyMaterial";
 export * from "./chat";
 export * from "./revision";
 export * from "./library";
+export * from "./billing";

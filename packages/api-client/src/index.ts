@@ -3,8 +3,11 @@ import type {
   ApiSuccessResponse,
   AskAiResponseDto,
   AskQuestionInput,
+  BillingHistoryEntryDto,
   ChatMessageDto,
+  CheckoutSessionDto,
   ConversationDto,
+  CreateCheckoutInput,
   CreateFolderInput,
   FetchLicensedTranscriptInput,
   FlashcardDto,
@@ -26,6 +29,7 @@ import type {
   RecentVideoDto,
   SaveLibraryItemInput,
   SubmitQuizInput,
+  SubscriptionStatusDto,
   SummaryDepth,
   SummaryDto,
   TranscriptDto,
@@ -40,6 +44,7 @@ import type {
   UpdatePreferencesInput,
   UploadTextTranscriptInput,
   UpsertVideoInput,
+  UsageSummaryDto,
   UserProfileDto,
   VideoDto
 } from "@learntube/shared";
@@ -412,5 +417,36 @@ export class LearnTubeApiClient {
     return this.request(`/api/library/items/${encodeURIComponent(itemId)}`, {
       method: "DELETE"
     });
+  }
+
+  getSubscriptionStatus(): Promise<SubscriptionStatusDto> {
+    return this.request("/api/subscriptions/status");
+  }
+
+  createCheckoutSession(input: CreateCheckoutInput): Promise<CheckoutSessionDto> {
+    return this.request("/api/subscriptions/checkout", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  cancelSubscription(): Promise<SubscriptionStatusDto> {
+    return this.request("/api/subscriptions/cancel", {
+      method: "POST"
+    });
+  }
+
+  downgradeToFree(): Promise<SubscriptionStatusDto> {
+    return this.request("/api/subscriptions/downgrade", {
+      method: "POST"
+    });
+  }
+
+  getBillingHistory(): Promise<BillingHistoryEntryDto[]> {
+    return this.request("/api/subscriptions/billing-history");
+  }
+
+  getUsageSummary(): Promise<UsageSummaryDto> {
+    return this.request("/api/usage");
   }
 }
