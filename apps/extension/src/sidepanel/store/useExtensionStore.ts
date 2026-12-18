@@ -1,4 +1,6 @@
 import type {
+  ChatMessageDto,
+  ConversationDto,
   ExtensionTabId,
   NotesDto,
   OutputLanguage,
@@ -24,6 +26,8 @@ export interface ExtensionState {
   translationsByKey: Record<string, TranslationDto>;
   summariesByKey: Record<string, SummaryDto>;
   notesByKey: Record<string, NotesDto>;
+  conversationsByVideoId: Record<string, ConversationDto[]>;
+  messagesByConversationId: Record<string, ChatMessageDto[]>;
   activeJob: ProcessingJobDto | null;
   setActiveVideo: (video: YouTubeVideoMetadata | null) => void;
   setActiveTab: (tab: ExtensionTabId) => void;
@@ -43,6 +47,8 @@ export interface ExtensionState {
     summary: SummaryDto | null
   ) => void;
   setNotes: (videoId: string, language: OutputLanguage, notes: NotesDto | null) => void;
+  setConversationsForVideo: (videoId: string, conversations: ConversationDto[]) => void;
+  setMessagesForConversation: (conversationId: string, messages: ChatMessageDto[]) => void;
   setActiveJob: (job: ProcessingJobDto | null) => void;
   hydratePreferences: () => Promise<void>;
 }
@@ -62,6 +68,8 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
   translationsByKey: {},
   summariesByKey: {},
   notesByKey: {},
+  conversationsByVideoId: {},
+  messagesByConversationId: {},
   activeJob: null,
 
   setActiveVideo: (video) =>
@@ -140,6 +148,22 @@ export const useExtensionStore = create<ExtensionState>((set) => ({
       }
       return { notesByKey: next };
     }),
+
+  setConversationsForVideo: (videoId, conversations) =>
+    set((state) => ({
+      conversationsByVideoId: {
+        ...state.conversationsByVideoId,
+        [videoId]: conversations
+      }
+    })),
+
+  setMessagesForConversation: (conversationId, messages) =>
+    set((state) => ({
+      messagesByConversationId: {
+        ...state.messagesByConversationId,
+        [conversationId]: messages
+      }
+    })),
 
   setActiveJob: (activeJob) => set({ activeJob }),
 

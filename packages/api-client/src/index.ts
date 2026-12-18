@@ -1,9 +1,14 @@
 import type {
   ApiErrorResponse,
   ApiSuccessResponse,
+  AskAiResponseDto,
+  AskQuestionInput,
+  ChatMessageDto,
+  ConversationDto,
   FetchLicensedTranscriptInput,
   GenerateNotesInput,
   GenerateSummaryInput,
+  IndexEmbeddingsInput,
   NotesDto,
   OutputLanguage,
   ProcessingJobDto,
@@ -256,6 +261,32 @@ export class LearnTubeApiClient {
         method: "PATCH",
         body: JSON.stringify(input)
       }
+    );
+  }
+
+  askQuestion(input: AskQuestionInput): Promise<AskAiResponseDto> {
+    return this.request("/api/chat/ask", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  indexEmbeddings(
+    input: IndexEmbeddingsInput
+  ): Promise<{ embeddedCount: number; totalChunks: number }> {
+    return this.request("/api/chat/embeddings", {
+      method: "POST",
+      body: JSON.stringify(input)
+    });
+  }
+
+  listConversations(videoId: string): Promise<ConversationDto[]> {
+    return this.request(`/api/chat/conversations/${encodeURIComponent(videoId)}`);
+  }
+
+  getConversationMessages(conversationId: string): Promise<ChatMessageDto[]> {
+    return this.request(
+      `/api/chat/conversations/${encodeURIComponent(conversationId)}/messages`
     );
   }
 }
