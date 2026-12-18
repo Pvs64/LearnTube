@@ -36,7 +36,8 @@ LearnTube AI is a Chrome Extension and AI learning platform designed to transfor
 - **Phase 8 — Learning Library and History**: Completed (`folders` & `libraryItems` models, folder CRUD, search & kind/folder filtering, recently viewed videos with readiness badges, cascading video deletion, session resume, and interactive `LibraryTab` completing all 8 extension tabs).
 - **Phase 9 — Monetization and Subscription System**: Completed (Free vs Monthly/Annual Pro quotas, server-side `enforceFeatureQuota` middleware, Stripe & Razorpay checkout sessions, timing-safe HMAC-verified `/api/webhooks/stripe` & `/api/webhooks/razorpay`, `billingTransactions` & `auditEvents`, cancel/downgrade/expiry flows, and quota/upgrade UI in extension `SettingsPanel` & `apps/web`).
 - **Phase 10 — Analytics, Export, and Advanced Learning Features**: Completed (learning analytics dashboard, study streaks, weekly activity, weak topics & recommendations, SM-2 spaced repetition review, configurable learning goals, and downloadable exports: PDF notes, TXT/SRT/VTT/JSON transcripts, CSV/MD/JSON flashcards, and MD/JSON quizzes).
-- **Next Milestone**: **Phase 11 — Testing, Security, and Optimization** (rate limiting, Sentry monitoring, security hardening, cost/performance optimization, and end-to-end verification) followed by **Phase 12 — Chrome Web Store Launch**.
+- **Phase 11 — Testing, Security, and Optimization**: Completed (per-user/IP rate limiting, duplicate request idempotency guard, audio magic-byte validation, recursive secret redaction in logs, `@sentry/node` monitoring for API & worker, cost-control unit economics via `/api/usage/costs`, and full E2E integration tests).
+- **Next Milestone**: **Phase 12 — Chrome Web Store Launch** (Render deployment blueprint, Chrome Web Store packaging script, privacy policy, terms of service, permissions justification, and production release checklist).
 
 ## Local Development
 

@@ -8,7 +8,9 @@ import {
   type TokenVerifier
 } from "./middleware/auth";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
+import { createDuplicateRequestGuard } from "./middleware/idempotency";
 import { createQuotaMiddleware, resolveDefaultQuotaChecker, type QuotaChecker } from "./middleware/quota";
+import { createRateLimiter } from "./middleware/rateLimit";
 import { requestLogger } from "./middleware/requestLogger";
 import { createAnalyticsRouter, type AnalyticsRouterDeps } from "./routes/analytics.routes";
 import { createChatRouter, type ChatRouterDeps } from "./routes/chat.routes";
@@ -74,6 +76,8 @@ export interface CreateAppOptions {
   webhooksRouterDeps?: Partial<WebhooksRouterDeps>;
   processingRouterDeps?: Partial<ProcessingRouterDeps>;
   quotaChecker?: QuotaChecker;
+  rateLimitMax?: number;
+  enableDuplicateGuard?: boolean;
 }
 
 export function createApp(options: CreateAppOptions): Express {
@@ -111,6 +115,15 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(requestLogger);
 
   const quotaChecker = resolveDefaultQuotaChecker(options.env.NODE_ENV, options.quotaChecker);
+  const apiRateLimiter = createRateLimiter({
+    windowMs: 60_000,
+    maxRequests: options.rateLimitMax ?? 120,
+    keyPrefix: "api"
+  });
+  const duplicateGuard =
+    options.enableDuplicateGuard === false
+      ? (_req: express.Request, _res: express.Response, next: express.NextFunction) => next()
+      : createDuplicateRequestGuard(4000);
 
   const requireAuth = createRequireAuthMiddleware({
     verifyBearerToken: options.verifyBearerToken ?? createClerkTokenVerifier(options.env),
@@ -152,11 +165,12 @@ export function createApp(options: CreateAppOptions): Express {
     });
 
   app.use("/api/health", createHealthRouter());
-  app.use("/api/users", requireAuth, createUsersRouter(options.usersRouterDeps));
-  app.use("/api/videos", requireAuth, createVideosRouter(options.videosRouterDeps));
+  app.use("/api/users", requireAuth, apiRateLimiter, createUsersRouter(options.usersRouterDeps));
+  app.use("/api/videos", requireAuth, apiRateLimiter, createVideosRouter(options.videosRouterDeps));
   app.use(
     "/api/transcripts",
     requireAuth,
+    apiRateLimiter,
     (req, res, next) => {
       if (req.method === "POST") {
         return createQuotaMiddleware("transcripts", quotaChecker)(req, res, next);
@@ -174,6 +188,7 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/translation",
     requireAuth,
+    apiRateLimiter,
     createTranslationRouter({
       languageProvider,
       dispatcher,
@@ -183,6 +198,8 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/summaries",
     requireAuth,
+    apiRateLimiter,
+    duplicateGuard,
     (req, res, next) => {
       if (req.method === "POST" && req.path.startsWith("/generate")) {
         return createQuotaMiddleware("summaries", quotaChecker)(req, res, next);
@@ -198,6 +215,8 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/notes",
     requireAuth,
+    apiRateLimiter,
+    duplicateGuard,
     createNotesRouter({
       studyProvider,
       ...options.notesRouterDeps
@@ -206,6 +225,8 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/chat",
     requireAuth,
+    apiRateLimiter,
+    duplicateGuard,
     (req, res, next) => {
       if (req.method === "POST" && req.path === "/ask") {
         return createQuotaMiddleware("askAiQuestions", quotaChecker)(req, res, next);
@@ -221,6 +242,8 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/flashcards",
     requireAuth,
+    apiRateLimiter,
+    duplicateGuard,
     (req, res, next) => {
       if (req.method === "POST" && req.path.startsWith("/generate")) {
         return createQuotaMiddleware("flashcardSets", quotaChecker)(req, res, next);
@@ -236,6 +259,8 @@ export function createApp(options: CreateAppOptions): Express {
   app.use(
     "/api/quizzes",
     requireAuth,
+    apiRateLimiter,
+    duplicateGuard,
     (req, res, next) => {
       if (req.method === "POST" && req.path.startsWith("/generate")) {
         return createQuotaMiddleware("quizzes", quotaChecker)(req, res, next);
@@ -248,7 +273,7 @@ export function createApp(options: CreateAppOptions): Express {
       ...options.quizzesRouterDeps
     })
   );
-  app.use("/api/library", requireAuth, createLibraryRouter(options.libraryRouterDeps));
+  app.use("/api/library", requireAuth, apiRateLimiter, createLibraryRouter(options.libraryRouterDeps));
   app.use(
     "/api/subscriptions",
     requireAuth,

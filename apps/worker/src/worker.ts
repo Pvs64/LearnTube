@@ -4,6 +4,7 @@ import IORedis from "ioredis";
 import { parseApiEnv } from "../../api/src/config/env";
 import { connectToDatabase, disconnectFromDatabase } from "../../api/src/db/connection";
 import { logger } from "../../api/src/lib/logger";
+import { captureExceptionWithSentry, initSentry } from "../../api/src/lib/sentry";
 import {
   PROCESSING_QUEUE_NAME,
   executeAudioTranscriptionJob,
@@ -42,6 +43,7 @@ async function startWorker(): Promise<void> {
     throw new Error("REDIS_URL is required to run the LearnTube BullMQ worker");
   }
 
+  initSentry(env, "worker");
   await connectToDatabase(env.MONGODB_URI);
 
   const storage = createTempAudioStorage(env);
@@ -107,6 +109,7 @@ async function startWorker(): Promise<void> {
   });
 
   worker.on("failed", (job, err) => {
+    captureExceptionWithSentry(err, { jobId: job?.data?.jobId, queue: PROCESSING_QUEUE_NAME });
     logger.error("Failed BullMQ job", {
       jobId: job?.data?.jobId,
       error: err.message
