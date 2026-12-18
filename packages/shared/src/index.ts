@@ -9,3 +9,4 @@ export * from "./chat";
 export * from "./revision";
 export * from "./library";
 export * from "./billing";
+export * from "./analyticsExport";
